@@ -6,9 +6,9 @@ tags: tunnel, IP, transport
 image: /static/images/talk/slide-43.webp
 source: https://github.com/yarrick/iodine
 status: published
-updated: 2026-08-20T00:00:00Z
+updated: 2026-12-01T00:00:00Z
 ---
 
-iodine creates a tunnel between two endpoints by carrying IP traffic through DNS queries and answers. Once the IP link exists, applications that use IP can use it too; the tunnel does not need a conventional DNS server running at either endpoint.
+iodine creates a tunnel between two endpoints by carrying IPv4 packets in DNS queries and answers. In DNS mode, the tunnel has to work within DNS message size limits and resolver behaviour.
 
-The link is slow and constrained by DNS message sizes, resolver behaviour, and caching. This is a protocol-history example, not a guide to bypassing network policy.
+If the client can exchange raw UDP packets directly with the server, iodine can automatically switch to a mode that carries traffic in UDP datagrams without DNS encoding. [iodine documentation](https://github.com/yarrick/iodine/blob/master/README.md#client-side)
