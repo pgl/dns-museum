@@ -8,6 +8,7 @@ if (quickSearch) {
   const status = quickSearch.querySelector("[role=status]");
   let results = null;
   let loading = false;
+  let completedLink = null;
 
   const update = () => {
     if (!results) return;
@@ -40,7 +41,7 @@ if (quickSearch) {
         link.append(heading, description);
         item.append(link);
         fragment.append(item);
-        return { item, title, normalizedTitle: normalize(title), text: normalize(`${title} ${summary} ${text}`) };
+        return { item, link, title, normalizedTitle: normalize(title), text: normalize(`${title} ${summary} ${text}`) };
       });
       list.append(fragment);
       results = loadedResults;
@@ -69,8 +70,16 @@ if (quickSearch) {
   document.querySelector("[data-search-open]").addEventListener("click", open);
   quickSearch.querySelector("[data-search-close]").addEventListener("click", () => quickSearch.close());
   quickSearch.addEventListener("click", (event) => { if (event.target === quickSearch) quickSearch.close(); });
-  input.addEventListener("input", update);
+  input.addEventListener("input", () => {
+    completedLink = null;
+    update();
+  });
   input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && completedLink && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+      event.preventDefault();
+      completedLink.click();
+      return;
+    }
     if (event.key !== "Tab" || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
     const query = normalize(input.value.trim());
     if (!query || !results) return;
@@ -78,6 +87,7 @@ if (quickSearch) {
     if (match && match.normalizedTitle !== query) {
       event.preventDefault();
       input.value = match.title;
+      completedLink = match.link;
       update();
     }
   });
