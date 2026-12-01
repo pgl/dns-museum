@@ -9,6 +9,8 @@ if (quickSearch) {
   let results = null;
   let loading = false;
   let completedLink = null;
+  let matches = null;
+  let matchIndex = -1;
 
   const update = () => {
     if (!results) return;
@@ -41,7 +43,7 @@ if (quickSearch) {
         link.append(heading, description);
         item.append(link);
         fragment.append(item);
-        return { item, link, title, normalizedTitle: normalize(title), text: normalize(`${title} ${summary} ${text}`) };
+        return { item, link, title, text: normalize(`${title} ${summary} ${text}`) };
       });
       list.append(fragment);
       results = loadedResults;
@@ -54,7 +56,12 @@ if (quickSearch) {
   };
 
   const open = () => {
-    if (!quickSearch.open) quickSearch.showModal();
+    if (!quickSearch.open) {
+      completedLink = null;
+      matches = null;
+      update();
+      quickSearch.showModal();
+    }
     input.focus();
     load();
   };
@@ -72,24 +79,28 @@ if (quickSearch) {
   quickSearch.addEventListener("click", (event) => { if (event.target === quickSearch) quickSearch.close(); });
   input.addEventListener("input", () => {
     completedLink = null;
+    matches = null;
     update();
   });
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && completedLink && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.key === "Enter" && completedLink) {
       event.preventDefault();
       completedLink.click();
       return;
     }
-    if (event.key !== "Tab" || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
-    const query = normalize(input.value.trim());
-    if (!query || !results) return;
-    const match = results.find(({ item, normalizedTitle }) => !item.hidden && normalizedTitle.startsWith(query));
-    if (match && match.normalizedTitle !== query) {
-      event.preventDefault();
-      input.value = match.title;
-      completedLink = match.link;
-      update();
+    if (!["Tab", "ArrowDown", "ArrowUp"].includes(event.key) || !results) return;
+    if (!matches) {
+      if (event.key === "Tab" && !input.value.trim()) return;
+      matches = results.filter(({ item }) => !item.hidden);
+      matchIndex = event.key === "ArrowUp" ? 0 : -1;
     }
+    if (!matches.length || (event.key === "Tab" && matches.length === 1 && completedLink)) return;
+    event.preventDefault();
+    matchIndex = (matchIndex + (event.key === "ArrowUp" ? -1 : 1) + matches.length) % matches.length;
+    const match = matches[matchIndex];
+    input.value = match.title;
+    completedLink = match.link;
   });
 }
 
