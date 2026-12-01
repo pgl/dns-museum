@@ -71,6 +71,7 @@ h1, h2, h3 { margin: 0; color: var(--navy); font-family: var(--font); letter-spa
 .quick-search-results li[hidden] { display: none; }
 .quick-search-results a { display: grid; gap: 0.15rem; padding: 0.65rem; border-top: 1px solid var(--line); color: var(--navy); text-decoration: none; }
 .quick-search-results a:hover, .quick-search-results a:focus-visible { background: var(--surface-blue); }
+.quick-search-results a[aria-selected="true"] { background: var(--surface-blue); box-shadow: inset 3px 0 var(--accent); }
 .quick-search-results span { color: var(--muted); font-size: 0.85rem; }
 .no-search-results { margin: 2rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 0.35rem; background: var(--surface); color: var(--muted); text-align: center; }
 [data-exhibit-card][hidden], .collection-section[hidden], .category-index a[hidden] { display: none; }
