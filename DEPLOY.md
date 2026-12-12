@@ -16,7 +16,17 @@ Build into a new directory. The command fails if the destination already exists,
 python3 scripts/build.py --output-dir dist
 ```
 
-The generated directory contains HTML, the search index, sitemap, and required assets. CSS and JavaScript use content-versioned URLs. The Caddy configuration in `caddy/dns-museum.caddy.conf` caches versioned code and gives images a shorter cache lifetime. Preview it with a static server that maps `/exhibits/name` to `/exhibits/name/index.html`. The nginx example in `nginx/dns-museum.conf` shows the routing. Do not use the old PHP front controller or publish `content/` directly.
+The generated directory contains HTML, the search index, sitemap, and required assets. CSS and JavaScript use content-versioned URLs. The production Caddy configuration in `caddy/dns-museum.caddy.conf` caches versioned code and gives images a shorter cache lifetime.
+
+## Preview locally
+
+With Caddy installed, run this from the repository root after building `dist`:
+
+```sh
+caddy run --config caddy/local.Caddyfile
+```
+
+Open `http://127.0.0.1:8081`. The preview listens on the loopback interface and maps extensionless exhibit URLs to their static pages. Do not use the old PHP front controller or publish `content/` directly.
 
 ## Deploy
 
