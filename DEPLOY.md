@@ -6,7 +6,7 @@ The public site is static. It needs Python 3 to build and a static web server to
 
 Each exhibit is a Markdown file in `content/exhibits`. Its filename is its permanent URL: `html-over-dns.md` is served at `/exhibits/html-over-dns`. Keep the existing front matter fields. Set `status: draft` to exclude an exhibit from the public build, search index, and sitemap.
 
-Original uploaded images are kept in `content/uploads`. A build copies only images referenced by published exhibits, plus their existing thumbnails. Keep image sources and attribution in the exhibit.
+Original uploaded images are kept in `content/uploads`. A build copies only images referenced by published exhibits, plus their existing thumbnails. Where available, a 480-pixel WebP and a display-sized WebP in `content/uploads/thumbnails` are served responsively; the original remains available at full size. Keep image sources and attribution in the exhibit.
 
 ## Build
 
@@ -16,7 +16,7 @@ Build into a new directory. The command fails if the destination already exists,
 python3 scripts/build.py --output-dir dist
 ```
 
-The generated directory contains HTML, the search index, sitemap, and required assets. Preview it with a static server that maps `/exhibits/name` to `/exhibits/name/index.html`. The nginx example in `nginx/dns-museum.conf` shows the routing. Do not use the old PHP front controller or publish `content/` directly.
+The generated directory contains HTML, the search index, sitemap, and required assets. CSS and JavaScript use content-versioned URLs. The Caddy configuration in `caddy/dns-museum.caddy.conf` caches versioned code and gives images a shorter cache lifetime. Preview it with a static server that maps `/exhibits/name` to `/exhibits/name/index.html`. The nginx example in `nginx/dns-museum.conf` shows the routing. Do not use the old PHP front controller or publish `content/` directly.
 
 ## Deploy
 
