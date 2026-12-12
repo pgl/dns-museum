@@ -201,7 +201,10 @@ def render_exhibit(entry: dict[str, object]) -> tuple[str, str]:
             pass
     tags = ''.join(f'<span>{esc(tag)}</span>' for tag in entry["tags"])
     source = f'<p class="source-link"><strong>Primary source</strong><a href="{esc(entry["source"])}">{esc(entry["source"])}</a></p>' if entry["source"] and safe_url(str(entry["source"])) else ""
-    media = f'<aside class="exhibit-media"><figure><a class="full-size-image-link" href="{esc(entry["image"])}" aria-label="View full-size image: Screenshot used in the talk for {esc(entry["title"])}"><img src="{esc(entry["image"])}" alt="Screenshot used in the talk for {esc(entry["title"])}" width="1280" height="720"></a><figcaption><span>From the original talk</span><span>View full size ↗</span></figcaption></figure></aside>' if entry["image"] else ""
+    is_talk_slide = str(entry["image"]).startswith("/static/images/talk/")
+    image_label = ("Screenshot used in the talk for " if is_talk_slide else "Image for ") + str(entry["title"])
+    caption = "From the original talk" if is_talk_slide else "Exhibit image"
+    media = f'<aside class="exhibit-media"><figure><a class="full-size-image-link" href="{esc(entry["image"])}" aria-label="View full-size image: {esc(image_label)}"><img src="{esc(entry["image"])}" alt="{esc(image_label)}" loading="lazy"></a><figcaption><span>{caption}</span><span>View full size ↗</span></figcaption></figure></aside>' if entry["image"] else ""
     category = "DNS over..." if entry["category"] == "DNS over something else" else entry["category"]
     content = f'<article class="exhibit journal-exhibit"><div class="exhibit-toolbar"><a class="back-link" href="/#collection">← Collection</a></div><header><div><p class="eyebrow"><a href="/categories/#{esc(section_anchor(str(entry["category"]))) }">{esc(category)}</a> / Exhibit</p><h1>{esc(entry["title"])}</h1></div><p class="lede">{esc(entry["summary"])}</p></header><div class="exhibit-meta"><p class="tags">{tags}</p>{date_label}</div><div class="exhibit-content"><div><section class="prose">{render_markdown(str(entry["body"]))}</section>{source}</div>{media}</div></article>'
     return content, str(entry["summary"])
