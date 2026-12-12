@@ -1,0 +1,11 @@
+{
+    admin off
+    auto_https off
+}
+
+http://127.0.0.1:8081 {
+    bind 127.0.0.1
+    root * ./dist
+    try_files {path}/index.html {path}
+    file_server
+}
