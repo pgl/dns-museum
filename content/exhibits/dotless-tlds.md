@@ -1,12 +1,12 @@
 ---
-title: Dotless top-level domains
+title: Dotless TLDs
 summary: In 2013, Anguilla's .ai had an address record at the top level, so the name ai. could resolve without a label such as www.
 category: Other things
 tags: top-level domains, TLDs, dotless domains, A records, MX records
 image:
 source: https://www.rfc-editor.org/rfc/rfc7085.html
 status: published
-updated: 2026-12-01T00:00:00Z
+updated: 2026-12-01T15:26:56+00:00
 ---
 
 An address record at the top level lets the top-level domain itself point to a host. The authors of RFC 7085 found IPv4 address records for `ai.`, `io.` and other top-level domains in September 2013. Anguilla's `ai.` also had an MX record for mail addressed directly to the top-level domain. The final dot in `ai.` marks the DNS root.
