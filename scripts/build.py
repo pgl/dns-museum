@@ -102,6 +102,22 @@ def upload_webp_urls(url: str, uploads_dir: Path) -> list[tuple[str, int]]:
     return found
 
 
+def body_webp_url(url: str, uploads_dir: Path) -> tuple[str, int, int] | None:
+    if not url.startswith(UPLOAD_URL):
+        return None
+    rel = Path(url[len(UPLOAD_URL):])
+    if rel.parent != Path("body") or rel.suffix.lower() not in {".png", ".jpg"}:
+        return None
+    source = uploads_dir / rel
+    if not source.is_file():
+        return None
+    version = hashlib.blake2s(source.read_bytes(), digest_size=6).hexdigest()
+    filename = f"{rel.stem}-{version}.webp"
+    derivative = uploads_dir / "body" / filename
+    size = image_dimensions(derivative)
+    return (UPLOAD_URL + f"body/{filename}", size[0], size[1]) if size else None
+
+
 def parse_entry(path: Path) -> dict[str, object]:
     text = path.read_text(encoding="utf-8")
     match = re.match(r"\A---\r?\n(.*?)\r?\n---\r?\n?(.*)\Z", text, re.S)
@@ -130,7 +146,8 @@ def safe_url(value: str) -> bool:
     return not parts.scheme or parts.scheme.lower() in {"http", "https", "mailto"}
 
 
-def render_inline(source: str) -> str:
+def render_inline(source: str, body_responsive: dict[str, tuple[str, int, int]] | None = None) -> str:
+    body_responsive = body_responsive or {}
     value = esc(source)
 
     def image(match: re.Match[str]) -> str:
@@ -139,8 +156,15 @@ def render_inline(source: str) -> str:
         parsed = urlparse(url)
         if not ((not parsed.scheme and url.startswith("/") and not url.startswith("//")) or parsed.scheme.lower() in {"http", "https"}):
             return match.group(0)
+        derivative = body_responsive.get(parsed.path) if not parsed.scheme and not parsed.netloc else None
+        dimensions = f' width="{derivative[1]}" height="{derivative[2]}"' if derivative else ""
+        image = (f'<img class="body-image body-image-size-{width}" data-width="{width}" src="{esc(url)}" alt="{alt}"{dimensions} loading="lazy">')
+        if derivative:
+            derivative_url, derivative_width, _ = derivative
+            image = (f'<picture><source type="image/webp" srcset="{esc(derivative_url)} {derivative_width}w">'
+                     f'{image}</picture>')
         return (f'<a class="full-size-image-link" href="{esc(url)}" aria-label="View full-size image: {alt}">'
-                f'<img class="body-image body-image-size-{width}" data-width="{width}" src="{esc(url)}" alt="{alt}"></a>')
+                f'{image}</a>')
 
     value = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)(?:\{width=(25|50|75|100)%\})?", image, value)
 
@@ -156,7 +180,7 @@ def render_inline(source: str) -> str:
     return re.sub(r"\*([^*]+)\*", r"<em>\1</em>", value)
 
 
-def render_markdown(markdown: str) -> str:
+def render_markdown(markdown: str, body_responsive: dict[str, tuple[str, int, int]] | None = None) -> str:
     output: list[str] = []
     in_code = in_list = False
     for raw in markdown.splitlines():
@@ -182,17 +206,17 @@ def render_markdown(markdown: str) -> str:
                 output.append("</ul>")
                 in_list = False
             level = len(heading.group(1))
-            output.append(f"<h{level}>{render_inline(heading.group(2))}</h{level}>")
+            output.append(f"<h{level}>{render_inline(heading.group(2), body_responsive)}</h{level}>")
         elif line.startswith("- "):
             if not in_list:
                 output.append("<ul>")
                 in_list = True
-            output.append(f"<li>{render_inline(line[2:])}</li>")
+            output.append(f"<li>{render_inline(line[2:], body_responsive)}</li>")
         else:
             if in_list:
                 output.append("</ul>")
                 in_list = False
-            output.append(f"<p>{render_inline(line)}</p>")
+            output.append(f"<p>{render_inline(line, body_responsive)}</p>")
     if in_list:
         output.append("</ul>")
     if in_code:
@@ -270,9 +294,11 @@ def render_about() -> str:
 
 
 def render_exhibit(entry: dict[str, object], dimensions: dict[str, tuple[int, int]] | None = None,
-                   responsive_uploads: dict[str, list[tuple[str, int]]] | None = None) -> tuple[str, str]:
+                   responsive_uploads: dict[str, list[tuple[str, int]]] | None = None,
+                   body_responsive: dict[str, tuple[str, int, int]] | None = None) -> tuple[str, str]:
     dimensions = dimensions or {}
     responsive_uploads = responsive_uploads or {}
+    body_responsive = body_responsive or {}
     date_label = ""
     if entry["updated"]:
         try:
@@ -298,7 +324,7 @@ def render_exhibit(entry: dict[str, object], dimensions: dict[str, tuple[int, in
         image_element = f'<img src="{esc(image_url)}" alt="{esc(image_label)}"{image_sizes(image_url, dimensions)} loading="lazy">'
     media = f'<aside class="exhibit-media"><figure><a class="full-size-image-link" href="{esc(image_url)}" aria-label="View full-size image: {esc(image_label)}">{image_element}</a><figcaption><span>{caption}</span><span>View full size ↗</span></figcaption></figure></aside>' if image_url else ""
     category = "DNS over..." if entry["category"] == "DNS over something else" else entry["category"]
-    content = f'<article class="exhibit journal-exhibit"><div class="exhibit-toolbar"><a class="back-link" href="/#collection">← Collection</a></div><header><div><p class="eyebrow"><a href="/categories/#{esc(section_anchor(str(entry["category"]))) }">{esc(category)}</a> / Exhibit</p><h1>{esc(entry["title"])}</h1></div><p class="lede">{esc(entry["summary"])}</p></header><div class="exhibit-meta"><p class="tags">{tags}</p>{date_label}</div><div class="exhibit-content"><div><section class="prose">{render_markdown(str(entry["body"]))}</section>{source}</div>{media}</div></article>'
+    content = f'<article class="exhibit journal-exhibit"><div class="exhibit-toolbar"><a class="back-link" href="/#collection">← Collection</a></div><header><div><p class="eyebrow"><a href="/categories/#{esc(section_anchor(str(entry["category"]))) }">{esc(category)}</a> / Exhibit</p><h1>{esc(entry["title"])}</h1></div><p class="lede">{esc(entry["summary"])}</p></header><div class="exhibit-meta"><p class="tags">{tags}</p>{date_label}</div><div class="exhibit-content"><div><section class="prose">{render_markdown(str(entry["body"]), body_responsive)}</section>{source}</div>{media}</div></article>'
     return content, str(entry["summary"])
 
 
@@ -358,6 +384,12 @@ def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, sour
         for entry in entries
         if entry["image"] and (derivatives := upload_webp_urls(str(entry["image"]), uploads_dir))
     }
+    body_responsive = {}
+    for rel in upload_refs:
+        original = UPLOAD_URL + rel
+        derivative = body_webp_url(original, uploads_dir)
+        if derivative:
+            body_responsive[original] = derivative
     copied: list[tuple[Path, Path]] = []
     for rel in sorted(upload_refs):
         source = uploads_dir / rel
@@ -372,6 +404,11 @@ def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, sour
             large_thumbnail = uploads_dir / "thumbnails" / (upload_path.stem + "-1280.webp")
             if large_thumbnail.is_file():
                 copied.append((large_thumbnail, output / UPLOAD_URL.lstrip("/") / "thumbnails" / large_thumbnail.name))
+        elif upload_path.parent == Path("body") and upload_path.suffix.lower() in {".png", ".jpg"}:
+            derivative = body_responsive.get(UPLOAD_URL + rel)
+            if derivative:
+                derivative_path = Path(derivative[0][len(UPLOAD_URL):])
+                copied.append((uploads_dir / derivative_path, output / UPLOAD_URL.lstrip("/") / derivative_path))
 
     pages = {
         "index.html": layout("The DNS Museum", render_home(entries, dimensions), DEFAULT_DESCRIPTION, assets),
@@ -379,7 +416,7 @@ def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, sour
         "about/index.html": layout("About · DNS Museum", render_about(), "Learn how Peter Lowe’s talk about unusual uses of DNS became the DNS Museum.", assets),
     }
     for entry in entries:
-        content, description = render_exhibit(entry, dimensions, responsive_uploads)
+        content, description = render_exhibit(entry, dimensions, responsive_uploads, body_responsive)
         pages[f'exhibits/{entry["slug"]}/index.html'] = layout(f'{entry["title"]} · DNS Museum', content, description, assets)
 
     search_index = [{"slug": item["slug"], "title": item["title"], "summary": item["summary"],
