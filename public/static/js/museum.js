@@ -33,7 +33,7 @@ if (quickSearch) {
       link.setAttribute("aria-selected", "false");
       return !item.hidden;
     });
-    const rank = ({ normalizedTitle }) => normalizedTitle === query ? 0 : normalizedTitle.startsWith(query) ? 1 : normalizedTitle.includes(query) ? 2 : 3;
+    const rank = ({ normalizedTitle }) => normalizedTitle === query ? 0 : normalizedTitle.startsWith(query) ? 1 : normalizedTitle.includes(query) ? 2 : terms.every((term) => normalizedTitle.includes(term)) ? 3 : 4;
     if (query) matches.sort((a, b) => rank(a) - rank(b));
     matches.forEach(({ item }) => list.append(item));
     list.scrollTop = 0;

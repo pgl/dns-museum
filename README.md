@@ -11,3 +11,7 @@ For questions about the DNS Museum, email [pgl@yoyo.org](mailto:pgl@yoyo.org).
 Unless a work states otherwise, original written and visual content by Peter Lowe is licensed under the [Creative Commons Attribution 4.0 International License (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). Attribute it to Peter Lowe, DNS Museum, and [pgl@yoyo.org](mailto:pgl@yoyo.org). The full license text is in [LICENSE](LICENSE).
 
 Third-party material, including credited source material, remains under its own terms and is not covered by this license.
+
+## Build
+
+The public site is generated as static HTML from the Markdown exhibits. See [DEPLOY.md](DEPLOY.md) for the build and deployment process.
