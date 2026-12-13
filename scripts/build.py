@@ -22,6 +22,13 @@ from xml.sax.saxutils import escape as xml_escape
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DESCRIPTION = "The DNS Museum is a field guide to unusual uses of the Domain Name System."
 BASE_CATEGORIES = ["Traceroutes", "DNS over something else", "Tools and toys", "Tunnelling", "Other things"]
+CATEGORY_SUMMARIES = {
+    "Traceroutes": "The names and IP addresses at each hop spell out lyrics, tell stories, or draw pictures.",
+    "DNS over something else": "Unusual ways to look up names or share DNS records, from chat apps to amateur radio.",
+    "Tools and toys": "Look up airport details, check your public IP, play games, or explore other DNS-powered experiments.",
+    "Tunnelling": "Move files, run commands, or carry network traffic through DNS queries and answers.",
+    "Other things": "Dotless domain names, audio sent over DNS, and the story of a broken DNSSEC mug.",
+}
 UPLOAD_URL = "/static/images/uploads/"
 UPLOADS_DIR = Path("content/uploads")
 UPLOAD_RE = re.compile(r"\A(?:body/|thumbnails/)?[a-z0-9-]+\.(?:jpg|png|webp)\Z")
@@ -252,22 +259,21 @@ def layout(title: str, content: str, description: str, assets: Path) -> str:
 def render_home(entries: list[dict[str, object]]) -> str:
     labels, sections = collection_sections(entries)
     parts = ['<section class="collection"><div class="journal-mast"><div><p class="eyebrow">A field guide to unusual uses of DNS</p><h1>The DNS Museum</h1></div><p>Stories, experiments, and unexpected uses of a system that usually works quietly in the background.</p></div>']
-    featured = next((item for item in entries if item["slug"] == "dns-text-adventure"), None)
+    featured = next((item for item in entries if item["slug"] == "star-wars-traceroute"), None)
     if featured:
         source = str(featured["source"])
-        source_link = f'<a href="{esc(source)}" rel="noopener noreferrer">From the project’s documented example <span aria-hidden="true">↗</span></a>' if source and safe_url(source) else '<span>From the project’s documented example</span>'
-        parts.append(f'''<section class="journal-feature" aria-labelledby="feature-title"><div class="feature-copy"><p class="eyebrow">Featured exhibit / {esc(featured["category"])}</p><h2 id="feature-title">DNS text adventure</h2><p class="feature-lede">It’s your last day as a systems administrator. In Craig Mayhew’s game, even making coffee takes a DNS lookup.</p><a class="feature-link" href="/exhibits/{esc(featured["slug"])}">Explore the exhibit <span aria-hidden="true">→</span></a></div><div class="feature-example"><div class="feature-example-heading"><span>One move in the game</span><span>TXT records</span></div><code class="feature-example-command"><span aria-hidden="true">$ </span>go make-coffee</code><p class="feature-example-note">After setup, a game action becomes a DNS query. The answer continues the story.</p><div class="feature-example-footer">{source_link}</div></div></section>''')
-    parts.append('<div class="journal-collection" id="collection"><aside class="collection-aside"><p class="eyebrow">The collection</p><h2>Find something unexpected.</h2><p>Browse by subject, or search for a particular idea.</p><div class="collection-search"><label for="collection-search">Search the collection</label><span class="search-icon" aria-hidden="true"></span><input id="collection-search" type="search" placeholder="Search the collection" autocomplete="off" aria-describedby="search-status" data-collection-search><p id="search-status" class="search-status" role="status" aria-live="polite">' + str(len(entries)) + ' exhibits</p></div><p class="category-label">Browse by category</p><nav class="category-index" aria-label="Collection sections">')
+        source_link = f'<a href="{esc(source)}" rel="noopener noreferrer">Original Star Wars traceroute <span aria-hidden="true">↗</span></a>' if source and safe_url(source) else '<span>Star Wars traceroute</span>'
+        image = str(featured["image"])
+        parts.append(f'''<section class="journal-feature" aria-labelledby="feature-title"><div class="feature-copy"><p class="eyebrow">Featured exhibit / {esc(featured["category"])}</p><h2 id="feature-title">{esc(featured["title"])}</h2><p class="feature-lede">{esc(featured["summary"])}</p><a class="feature-link" href="/exhibits/{esc(featured["slug"])}">Explore the exhibit <span aria-hidden="true">→</span></a></div><div class="feature-example"><img src="{esc(image)}" alt="Slide from the DNS Museum talk illustrating Star Wars traceroute" loading="lazy"><p class="feature-example-note">The route uses selected IP addresses whose reverse-DNS names tell a Star Wars story.</p><div class="feature-example-footer">{source_link}</div></div></section>''')
+    parts.append('<div class="journal-collection" id="collection"><aside class="collection-aside"><p class="eyebrow">The collection</p><h2>Find something unexpected.</h2><p>Browse the collection by subject, or search all exhibits with the Search button above.</p><p class="category-label">Browse by category</p><nav class="category-index" aria-label="Collection sections">')
     for category, items in sections.items():
         if items:
             parts.append(f'<a href="#{esc(section_anchor(category))}"><span>{esc(labels[category])}</span><small>{len(items)}</small></a>')
     parts.append('</nav></aside><div class="collection-entries">')
     for category, items in sections.items():
-        if not items:
-            continue
-        cards = ''.join(f'<article class="exhibit-card" data-exhibit-card data-search-text="{esc(" ".join([str(item["title"]), str(item["summary"]), str(item["category"]), " ".join(item["tags"])]))}"><div class="card-heading"><div class="card-title-line"><h3><a href="/exhibits/{esc(item["slug"])}">{esc(item["title"])} <span class="card-arrow" aria-hidden="true">→</span></a></h3></div><p class="card-summary">{esc(item["summary"])}</p></div></article>' for item in items)
-        parts.append(f'<section class="collection-section" id="{esc(section_anchor(category))}"><div class="collection-section-heading"><h2><a class="category-heading-link" href="/categories/#{esc(section_anchor(category))}">{esc(labels[category])}</a></h2><span>{len(items)} entries</span></div><div class="exhibit-grid">{cards}</div></section>')
-    parts.append('<p class="no-search-results" data-no-search-results hidden>No exhibits match your search.</p></div></div></section>')
+        summary = CATEGORY_SUMMARIES.get(category, f"Explore {labels[category].lower()} and related uses of DNS.")
+        parts.append(f'<section class="collection-section" id="{esc(section_anchor(category))}"><div class="collection-section-heading"><h2><a class="category-heading-link" href="/categories/#{esc(section_anchor(category))}">{esc(labels[category])}</a></h2><span>{len(items)} exhibits</span></div><p class="category-summary">{esc(summary)}</p><a class="category-browse-link" href="/categories/#{esc(section_anchor(category))}">Browse this category <span aria-hidden="true">→</span></a></section>')
+    parts.append('</div></div></section>')
     return ''.join(parts)
 
 
