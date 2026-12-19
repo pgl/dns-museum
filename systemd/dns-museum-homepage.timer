@@ -1,0 +1,10 @@
+[Unit]
+Description=Rotate DNS Museum exhibits at midnight UTC
+
+[Timer]
+OnCalendar=*-*-* 00:00:00 UTC
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
