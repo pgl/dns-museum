@@ -21,6 +21,10 @@ from xml.sax.saxutils import escape as xml_escape
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DESCRIPTION = "The DNS Museum is a field guide to unusual uses of the Domain Name System."
+TXT_SUMMARY = "Look up an exhibit summary in a DNS TXT record with dig or nslookup, and get the full page address from its URI record."
+COLLECTION_SUMMARY = "Browse all DNS Museum exhibits in alphabetical order."
+CATEGORIES_SUMMARY = "Browse the exhibits by the way they use DNS."
+ABOUT_SUMMARY = "Learn how Peter Lowe’s talk about unusual uses of DNS became the DNS Museum."
 BASE_CATEGORIES = ["Traceroutes", "DNS over something else", "Tools and toys", "Tunnelling", "Other things"]
 CATEGORY_SUMMARIES = {
     "Traceroutes": "The names and IP addresses at each hop spell out lyrics, tell stories, or draw pictures.",
@@ -28,6 +32,17 @@ CATEGORY_SUMMARIES = {
     "Tools and toys": "Look up airport details, check your public IP, play games, or explore other DNS-powered experiments.",
     "Tunnelling": "Move files, run commands, or carry network traffic through DNS queries and answers.",
     "Other things": "Dotless domain names, audio sent over DNS, and the story of a broken DNSSEC mug.",
+}
+FEATURED_EXHIBITS = (
+    "doom-over-dns", "ftp-over-dns", "catdns",
+    "dns-over-phone", "ipv6-hop-expansion", "llm-over-dns",
+)
+CATEGORY_COVERS = {
+    "Traceroutes": "euro-2020-traceroute",
+    "DNS over something else": "dns-over-twitter",
+    "Tools and toys": "doom-over-dns-2",
+    "Tunnelling": "vpn-over-dns",
+    "Other things": "dns-contacts-database",
 }
 UPLOAD_URL = "/static/images/uploads/"
 UPLOADS_DIR = Path("content/uploads")
@@ -232,69 +247,151 @@ def render_markdown(markdown: str, body_responsive: dict[str, tuple[str, int, in
 
 
 def section_anchor(category: str) -> str:
-    return category.replace(" something else", "").lower().replace(" ", "-")
+    label = "DNS over" if category == "DNS over something else" else category
+    return re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-") or "uncategorized"
 
 
-def collection_sections(entries: list[dict[str, object]]) -> tuple[dict[str, str], dict[str, list[dict[str, object]]]]:
-    labels = {category: ("DNS over..." if category == "DNS over something else" else category) for category in BASE_CATEGORIES}
+def category_url(category: str) -> str:
+    return f"/categories/{section_anchor(category)}/"
+
+
+def exhibit_url(entry: dict[str, object]) -> str:
+    return f'/exhibits/{entry["slug"]}'
+
+
+def category_summary(category: str) -> str:
+    return CATEGORY_SUMMARIES.get(category, f"Explore {category.lower()} and related uses of DNS.")
+
+
+def collection_sections(entries: list[dict[str, object]]) -> dict[str, list[dict[str, object]]]:
     sections = {category: [] for category in BASE_CATEGORIES}
     for entry in entries:
         category = str(entry["category"])
-        labels.setdefault(category, "DNS over..." if category == "DNS over something else" else category)
         sections.setdefault(category, []).append(entry)
-    return labels, sections
+    return sections
 
 
-def layout(title: str, content: str, description: str, assets: Path) -> str:
+def layout(title: str, content: str, description: str, assets: Path, page_url: str) -> str:
     def asset_version(path: Path) -> str:
         return hashlib.blake2s(path.read_bytes(), digest_size=6).hexdigest() if path.is_file() else "1"
 
+    def nav_link(url: str, label: str) -> str:
+        current = ''
+        if page_url == url:
+            current = ' aria-current="page"'
+        elif page_url.startswith(url) or (url == "/collection/" and page_url.startswith("/exhibits/")):
+            current = ' aria-current="location"'
+        return f'<a href="{url}"{current}>{label}</a>'
+
     css_version = asset_version(assets / "css/site.css")
     js_version = asset_version(assets / "js/museum.js")
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="{esc(description)}"><title>{esc(title)}</title><link rel="icon" type="image/webp" href="/static/images/museum-logo-small.webp"><link rel="stylesheet" href="/static/css/site.css?v={css_version}"></head><body>
-<a class="skip-link" href="#content">Skip to content</a><header class="site-header"><a class="wordmark" href="/"><img class="museum-logo" src="/static/images/museum-logo-small.webp" alt="" width="40" height="40"><span>The</span><strong>DNS</strong><span>Museum</span></a><nav class="site-nav" aria-label="Main navigation"><a href="/#collection">Collection</a><a href="/categories/">Categories</a><a href="/about/">About</a><button type="button" class="quick-search-trigger" data-search-open aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"><span class="search-icon" aria-hidden="true"></span>Search <kbd>⌘ K</kbd></button></nav></header><main id="content">{content}</main>
-<dialog class="quick-search" data-quick-search aria-labelledby="quick-search-title"><div class="quick-search-heading"><h2 id="quick-search-title">Search exhibits</h2><button type="button" data-search-close aria-label="Close search">×</button></div><label for="quick-search-input">Search all exhibits</label><input id="quick-search-input" type="search" placeholder="Search titles, topics, and text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-search-results" aria-describedby="quick-search-help"><small id="quick-search-help">Use Tab or the arrow keys to choose a result, then press Enter.</small><p class="quick-search-status" role="status" aria-live="polite"></p><ul id="quick-search-results" class="quick-search-results" role="listbox"></ul></dialog><footer><p>A field guide to unusual uses of DNS. Original content by Peter Lowe is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; third-party material is excluded. <span class="footer-separator" aria-hidden="true">•</span> <a href="/about/">About</a> <span class="footer-separator" aria-hidden="true">•</span> <a href="https://github.com/pgl/dns-museum">GitHub</a></p></footer><script src="/static/js/museum.js?v={js_version}" defer></script></body></html>'''
+    logo_version = asset_version(assets / "images/museum-logo.svg")
+    favicon_version = asset_version(assets / "images/favicon.svg")
+    home_current = ' aria-current="page"' if page_url == "/" else ''
+    navigation = ''.join(nav_link(url, label) for url, label in (("/collection/", "Collection"), ("/categories/", "Categories"), ("/txt/", "TXT records"), ("/about/", "About")))
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="{esc(description)}"><title>{esc(title)}</title><link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg?v={favicon_version}"><link rel="stylesheet" href="/static/css/site.css?v={css_version}"></head><body>
+<a class="skip-link" href="#content">Skip to content</a><header class="site-header"><a class="wordmark" href="/"{home_current}><img class="museum-logo" src="/static/images/museum-logo.svg?v={logo_version}" alt="" width="44" height="44"><span>The</span><strong>DNS</strong><span>Museum</span></a><nav class="site-nav" aria-label="Main navigation">{navigation}<button type="button" class="quick-search-trigger" data-search-open aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"><span class="search-icon" aria-hidden="true"></span>Search <kbd>⌘ K</kbd></button></nav></header><main id="content">{content}</main>
+<dialog class="quick-search" data-quick-search aria-labelledby="quick-search-title"><div class="quick-search-heading"><h2 id="quick-search-title">Search the museum</h2><button type="button" data-search-close aria-label="Close search">×</button></div><label for="quick-search-input">Search exhibits and pages</label><input id="quick-search-input" type="search" placeholder="Search titles, topics, and text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-search-results" aria-describedby="quick-search-help"><small id="quick-search-help">Use Tab or the arrow keys to choose a result, then press Enter.</small><p class="quick-search-status" role="status" aria-live="polite"></p><ul id="quick-search-results" class="quick-search-results" role="listbox"></ul></dialog><footer><p>A field guide to unusual uses of DNS. Original content by Peter Lowe is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; third-party material is excluded. <span class="footer-separator" aria-hidden="true">•</span> <a href="/about/">About</a> <span class="footer-separator" aria-hidden="true">•</span> <a href="https://github.com/pgl/dns-museum">GitHub</a></p></footer><script src="/static/js/museum.js?v={js_version}" defer></script></body></html>'''
 
 
-def render_home(entries: list[dict[str, object]]) -> str:
-    labels, sections = collection_sections(entries)
-    parts = ['<section class="collection"><div class="journal-mast"><div><p class="eyebrow">A field guide to unusual uses of DNS</p><h1>The DNS Museum</h1></div><p>Stories, experiments, and unexpected uses of a system that usually works quietly in the background.</p></div>']
-    featured = next((item for item in entries if item["slug"] == "star-wars-traceroute"), None)
-    if featured:
-        source = str(featured["source"])
-        source_link = f'<a href="{esc(source)}" rel="noopener noreferrer">Original Star Wars traceroute <span aria-hidden="true">↗</span></a>' if source and safe_url(source) else '<span>Star Wars traceroute</span>'
-        image = str(featured["image"])
-        parts.append(f'''<section class="journal-feature" aria-labelledby="feature-title"><div class="feature-copy"><p class="eyebrow">Featured exhibit / {esc(featured["category"])}</p><h2 id="feature-title">{esc(featured["title"])}</h2><p class="feature-lede">{esc(featured["summary"])}</p><a class="feature-link" href="/exhibits/{esc(featured["slug"])}">Explore the exhibit <span aria-hidden="true">→</span></a></div><div class="feature-example"><img src="{esc(image)}" alt="Slide from the DNS Museum talk illustrating Star Wars traceroute" loading="lazy"><p class="feature-example-note">The route uses selected IP addresses whose reverse-DNS names tell a Star Wars story.</p><div class="feature-example-footer">{source_link}</div></div></section>''')
-    parts.append('<div class="journal-collection" id="collection"><aside class="collection-aside"><p class="eyebrow">The collection</p><h2>Find something unexpected.</h2><p>Browse the collection by subject, or search all exhibits with the Search button above.</p><p class="category-label">Browse by category</p><nav class="category-index" aria-label="Collection sections">')
-    for category, items in sections.items():
-        if items:
-            parts.append(f'<a href="#{esc(section_anchor(category))}"><span>{esc(labels[category])}</span><small>{len(items)}</small></a>')
-    parts.append('</nav></aside><div class="collection-entries">')
-    for category, items in sections.items():
-        summary = CATEGORY_SUMMARIES.get(category, f"Explore {labels[category].lower()} and related uses of DNS.")
-        parts.append(f'<section class="collection-section" id="{esc(section_anchor(category))}"><div class="collection-section-heading"><h2><a class="category-heading-link" href="/categories/#{esc(section_anchor(category))}">{esc(labels[category])}</a></h2><span>{len(items)} exhibits</span></div><p class="category-summary">{esc(summary)}</p><a class="category-browse-link" href="/categories/#{esc(section_anchor(category))}">Browse this category <span aria-hidden="true">→</span></a></section>')
-    parts.append('</div></div></section>')
+def exhibit_count(count: int) -> str:
+    return f"{count} {'exhibit' if count == 1 else 'exhibits'}"
+
+
+def preview_image(url: str, dimensions: dict[str, tuple[int, int]],
+                  responsive_uploads: dict[str, list[tuple[str, int]]], assets: Path) -> str:
+    parts = urlparse(url)
+    if url not in dimensions and parts.scheme != "https":
+        return ""
+    candidates = responsive_uploads.get(url, [])
+    if url.startswith("/static/images/talk/"):
+        filename = Path(parts.path).name
+        thumbnail = f"images/talk/thumbnails/{filename}"
+        if size := image_dimensions(assets / thumbnail):
+            candidates = [(f"/static/{thumbnail}", size[0]), (url, dimensions[url][0])]
+    src = candidates[0][0] if candidates else url
+    responsive = ""
+    if len(candidates) > 1:
+        srcset = ", ".join(f"{esc(candidate)} {width}w" for candidate, width in candidates)
+        responsive = f' srcset="{srcset}" sizes="(max-width: 625px) 90vw, (max-width: 900px) 46vw, 360px"'
+    return f'<img src="{esc(src)}" alt=""{image_sizes(url, dimensions)}{responsive} loading="lazy" decoding="async">'
+
+
+def render_preview_cards(entries: list[dict[str, object]], images: dict[str, str], *, featured: bool = False, show_category: bool = True) -> str:
+    heading = "h3" if featured else "h2"
+    grid_class = "home-featured-grid preview-card-grid" if featured else "preview-card-grid"
+    parts = [f'<ul class="{grid_class}" role="list">']
+    anchored: set[str] = set()
+    for entry in entries:
+        slug = esc(entry["slug"])
+        category = str(entry["category"])
+        image = images.get(str(entry["image"]))
+        media = f'<div class="preview-card-image">{image}</div>' if image else ""
+        anchor = ""
+        if featured and category not in anchored:
+            anchor = f' id="{esc(section_anchor(category))}"'
+            anchored.add(category)
+        label = f'<p class="preview-card-category">{esc(category)}</p>' if show_category else ""
+        parts.append(f'<li{anchor}><a class="preview-card" href="{esc(exhibit_url(entry))}" aria-labelledby="preview-{slug}">{media}<div class="preview-card-body">{label}<{heading} class="preview-card-title" id="preview-{slug}">{esc(entry["title"])}</{heading}><p class="preview-card-summary">{esc(entry["summary"])}</p></div></a></li>')
+    parts.append('</ul>')
     return ''.join(parts)
 
 
-def render_categories(entries: list[dict[str, object]]) -> str:
-    labels, sections = collection_sections(entries)
-    parts = [f'<section class="categories-page"><div class="section-heading"><p class="eyebrow">DNS Museum · {len(entries)} entries</p><h1>Categories</h1><p>Every entry, grouped by the way DNS is being used.</p></div><nav class="category-index" aria-label="Category sections">']
+def render_home(entries: list[dict[str, object]], images: dict[str, str]) -> str:
+    illustrated = {entry["slug"]: entry for entry in entries if images.get(str(entry["image"]))}
+    order = dict.fromkeys((*FEATURED_EXHIBITS, *illustrated))
+    featured = [illustrated[slug] for slug in order if slug in illustrated][:len(FEATURED_EXHIBITS)]
+    cards = render_preview_cards(featured, images, featured=True)
+    return f'''<div class="museum-home collection"><header class="home-masthead"><h1>The DNS Museum</h1><p>A field guide to unusual uses of the Domain Name System.</p></header><section class="home-featured" id="collection" aria-labelledby="featured-heading"><div class="featured-heading"><h2 id="featured-heading">Featured exhibits</h2><a href="/collection/">View all {exhibit_count(len(entries))} <span aria-hidden="true">→</span></a></div>{cards}</section></div>'''
+
+
+def render_gallery(title: str, summary: str, entries: list[dict[str, object]], images: dict[str, str],
+                   *, category: bool = False) -> str:
+    page_class = "category-gallery" if category else "collection-page"
+    back = '<a class="back-link" href="/categories/">← All categories</a>' if category else ""
+    cards = render_preview_cards(entries, images, show_category=not category)
+    return f'<section class="collection {page_class}">{back}<header class="section-heading"><h1>{esc(title)}</h1><p>{esc(summary)}</p><p class="gallery-count">{exhibit_count(len(entries))}</p></header>{cards}</section>'
+
+
+def render_categories(sections: dict[str, list[dict[str, object]]], images: dict[str, str]) -> str:
+    parts = [f'<section class="categories-page"><header class="section-heading"><h1>Categories</h1><p>{CATEGORIES_SUMMARY}</p></header><ul class="category-card-grid" role="list">']
     for category, items in sections.items():
-        if items:
-            parts.append(f'<a href="#{esc(section_anchor(category))}"><span>{esc(labels[category])}</span><small>{len(items)}</small></a>')
-    parts.append('</nav>')
-    for category, items in sections.items():
-        if not items:
-            continue
-        rows = ''.join(f'<li><div class="entry-title-line"><a href="/exhibits/{esc(item["slug"])}">{esc(item["title"])}</a></div><span>{esc(item["summary"])}</span></li>' for item in items)
-        parts.append(f'<section class="category-list-section" id="{esc(section_anchor(category))}"><div class="collection-section-heading"><h2>{esc(labels[category])}</h2><span>{len(items)} entries</span></div><ul class="entry-list">{rows}</ul></section>')
-    parts.append('</section>')
+        cover_slug = CATEGORY_COVERS.get(category)
+        covers = [(item["slug"], images[str(item["image"])]) for item in items if images.get(str(item["image"]))]
+        cover = dict(covers).get(cover_slug) or (covers[0][1] if covers else "")
+        media = f'<div class="category-card-image">{cover}</div>' if cover else ""
+        anchor = esc(section_anchor(category))
+        parts.append(f'<li id="{anchor}"><a class="category-card" href="{esc(category_url(category))}" aria-labelledby="category-{anchor}">{media}<div class="category-card-body"><h2 class="category-card-title" id="category-{anchor}">{esc(category)}</h2><p class="category-card-summary">{esc(category_summary(category))}</p><p class="category-card-count">{exhibit_count(len(items))}</p></div></a></li>')
+    parts.append('</ul></section>')
     return ''.join(parts)
+
+
+def render_txt() -> str:
+    return '''<article class="exhibit txt-guide">
+<header><p class="eyebrow">Using the collection</p><h1>Exhibits over DNS TXT records</h1>
+<p class="lede">Each exhibit has a DNS name. Its TXT record gives you the summary. Its URI record points to the full exhibit on the web.</p></header>
+<section class="prose">
+<h2>Try a lookup</h2>
+<p>Open a terminal and ask for the TXT record for <a href="/exhibits/doom-over-dns">Doom over DNS</a>.</p>
+<pre><code>dig +short TXT doom-over-dns.exhibit.dns.museum.</code></pre>
+<p>You should get this answer.</p>
+<pre class="dns-answer"><samp>"Doom encoded into TXT records"</samp></pre>
+<p>On Windows, or if you do not have <code>dig</code>, use <code>nslookup</code>.</p>
+<pre><code>nslookup -type=TXT doom-over-dns.exhibit.dns.museum.</code></pre>
+<h2>Look up another exhibit</h2>
+<p>Choose an exhibit from the <a href="/collection/">collection</a>. Take the part of its address after <code>/exhibits/</code> and add <code>.exhibit.dns.museum.</code> to it. Keep any hyphens.</p>
+<p>For example, the address of <a href="/exhibits/catdns">CatDNS</a> ends in <code>/exhibits/catdns</code>. This command gets its summary.</p>
+<pre><code>dig +short TXT catdns.exhibit.dns.museum.</code></pre>
+<h2>Get the full exhibit address</h2>
+<p>Change the record type to <code>URI</code> and keep the same name.</p>
+<pre><code>dig +short URI catdns.exhibit.dns.museum.</code></pre>
+<pre class="dns-answer"><samp>10 1 "https://dns.museum/exhibits/catdns"</samp></pre>
+<p>The first two numbers give the priority and weight. Open the address in quotes to see the exhibit.</p>
+</section></article>'''
 
 
 def render_about() -> str:
-    return '''<article class="exhibit"><a class="back-link" href="/#collection">← Back to collection</a><header><p class="eyebrow">About this project</p><h1>A museum of DNS</h1><p class="lede">A reference for the odd, inventive, and impractical things people have done with DNS.</p></header><section class="prose"><p>Hi. I'm Peter Lowe, and I made this site.</p><p>This site was created from a talk I've done a few times, "<a href="https://www.youtube.com/watch?v=Alz6e-95w4M">Bizarre and Unusual Uses of DNS</a>". At the start of the presentation, I joke that many of the things I describe are no longer online, so it's more like a "Museum of DNS" than a list of live services. I finally got around to putting up the site.</p><p>The collection records unusual and inventive ways people have used the Domain Name System. Each entry describes the idea, explains how DNS fits into it, and points to an original source where one is available. Some examples are historical exhibits; their original services may have changed or disappeared.</p><p>I'm also the founder of <a href="https://domainintelligence.uk/" rel="noopener noreferrer">Domain Intelligence</a>, a feed of malicious domains extracted from actively exploited malware with zero false positives.</p><p>For questions about the DNS Museum, email <a href="mailto:pgl@yoyo.org">pgl@yoyo.org</a>.</p><p>Unless a work states otherwise, original content by Peter Lowe is licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. The license does not cover third-party material.</p><p>AI helped create this site, but I'm responsible for the content, so please let me know about any mistakes.</p></section></article>'''
+    return '''<article class="exhibit"><a class="back-link" href="/collection/">← Back to collection</a><header><p class="eyebrow">About this project</p><h1>A museum of DNS</h1><p class="lede">A reference for the odd, inventive, and impractical things people have done with DNS.</p></header><section class="prose"><p>Hi. I'm Peter Lowe, and I made this site.</p><p>This site was created from a talk I've done a few times, "<a href="https://www.youtube.com/watch?v=Alz6e-95w4M">Bizarre and Unusual Uses of DNS</a>". At the start of the presentation, I joke that many of the things I describe are no longer online, so it's more like a "Museum of DNS" than a list of live services. I finally got around to putting up the site.</p><p>The collection records unusual and inventive ways people have used the Domain Name System. Each entry describes the idea, explains how DNS fits into it, and points to an original source where one is available. Some examples are historical exhibits; their original services may have changed or disappeared.</p><p>I'm also the founder of <a href="https://domainintelligence.uk/" rel="noopener noreferrer">Domain Intelligence</a>, a feed of malicious domains extracted from actively exploited malware with zero false positives.</p><p>For questions about the DNS Museum, email <a href="mailto:pgl@yoyo.org">pgl@yoyo.org</a>.</p><p>Unless a work states otherwise, original content by Peter Lowe is licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. The license does not cover third-party material.</p><p>AI helped create this site, but I'm responsible for the content, so please let me know about any mistakes.</p></section></article>'''
 
 
 def render_exhibit(entry: dict[str, object], dimensions: dict[str, tuple[int, int]] | None = None,
@@ -327,8 +424,8 @@ def render_exhibit(entry: dict[str, object], dimensions: dict[str, tuple[int, in
     else:
         image_element = f'<img src="{esc(image_url)}" alt="{esc(image_label)}"{image_sizes(image_url, dimensions)} loading="lazy">'
     media = f'<aside class="exhibit-media"><figure><a class="full-size-image-link" href="{esc(image_url)}" aria-label="View full-size image: {esc(image_label)}">{image_element}</a><figcaption><span>{caption}</span><span>View full size ↗</span></figcaption></figure></aside>' if image_url else ""
-    category = "DNS over..." if entry["category"] == "DNS over something else" else entry["category"]
-    content = f'<article class="exhibit journal-exhibit"><div class="exhibit-toolbar"><a class="back-link" href="/#collection">← Collection</a></div><header><div><p class="eyebrow"><a href="/categories/#{esc(section_anchor(str(entry["category"]))) }">{esc(category)}</a> / Exhibit</p><h1>{esc(entry["title"])}</h1></div><p class="lede">{esc(entry["summary"])}</p></header><div class="exhibit-meta"><p class="tags">{tags}</p>{date_label}</div><div class="exhibit-content"><div><section class="prose">{render_markdown(str(entry["body"]), body_responsive)}</section>{source}</div>{media}</div></article>'
+    category = str(entry["category"])
+    content = f'<article class="exhibit journal-exhibit"><div class="exhibit-toolbar"><a class="back-link" href="/collection/">← Collection</a></div><header><div><p class="eyebrow"><a href="{esc(category_url(category))}">{esc(category)}</a> / Exhibit</p><h1>{esc(entry["title"])}</h1></div><p class="lede">{esc(entry["summary"])}</p></header><div class="exhibit-meta"><p class="tags">{tags}</p>{date_label}</div><div class="exhibit-content"><div><section class="prose">{render_markdown(str(entry["body"]), body_responsive)}</section>{source}<details class="txt-lookup"><summary>Read the summary over DNS</summary><pre><code>dig +short TXT {esc(entry["slug"])}.exhibit.dns.museum.</code></pre><a href="/txt/">How to look up exhibits over DNS</a></details></div>{media}</div></article>'
     return content, str(entry["summary"])
 
 
@@ -414,21 +511,37 @@ def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, sour
                 derivative_path = Path(derivative[0][len(UPLOAD_URL):])
                 copied.append((uploads_dir / derivative_path, output / UPLOAD_URL.lstrip("/") / derivative_path))
 
-    pages = {
-        "index.html": layout("The DNS Museum", render_home(entries), DEFAULT_DESCRIPTION, assets),
-        "categories/index.html": layout("Categories · DNS Museum", render_categories(entries), "Browse the DNS Museum exhibits by the way they use DNS.", assets),
-        "about/index.html": layout("About · DNS Museum", render_about(), "Learn how Peter Lowe’s talk about unusual uses of DNS became the DNS Museum.", assets),
-    }
-    for entry in entries:
-        content, description = render_exhibit(entry, dimensions, responsive_uploads, body_responsive)
-        pages[f'exhibits/{entry["slug"]}/index.html'] = layout(f'{entry["title"]} · DNS Museum', content, description, assets)
+    images = {url: preview_image(url, dimensions, responsive_uploads, assets)
+              for url in {str(entry["image"]) for entry in entries if entry["image"]}}
+    sections = {category: items for category, items in collection_sections(entries).items() if items}
+    site_pages = [
+        ("/", "The DNS Museum", DEFAULT_DESCRIPTION, render_home(entries, images)),
+        ("/collection/", "Collection", COLLECTION_SUMMARY, render_gallery("Collection", COLLECTION_SUMMARY, entries, images)),
+        ("/categories/", "Categories", CATEGORIES_SUMMARY, render_categories(sections, images)),
+        ("/txt/", "Exhibits over DNS TXT records", TXT_SUMMARY, render_txt()),
+        ("/about/", "About", ABOUT_SUMMARY, render_about()),
+    ]
+    for category, items in sections.items():
+        summary = category_summary(category)
+        site_pages.append((category_url(category), category, summary, render_gallery(category, summary, items, images, category=True)))
 
-    search_index = [{"slug": item["slug"], "title": item["title"], "summary": item["summary"],
-                     "text": " ".join([str(item["category"]), " ".join(item["tags"]), str(item["body"])])}
-                    for item in entries]
-    pages["search-index.json"] = json.dumps(search_index, ensure_ascii=False, separators=(",", ":")) + "\n"
-    locations = ["/", "/categories/", "/about/"] + [f'/exhibits/{item["slug"]}' for item in entries]
-    sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>https://dns.museum{xml_escape(location)}</loc></url>' for location in locations) + '</urlset>\n'
+    pages = {}
+    search_index = []
+    for url, title, description, content in site_pages:
+        browser_title = title if url == "/" else f"{title} · DNS Museum"
+        pages[f'{url.lstrip("/")}index.html'] = layout(browser_title, content, description, assets, url)
+        search_index.append({"url": url, "title": title, "summary": description, "text": ""})
+    for entry in entries:
+        url = exhibit_url(entry)
+        content, description = render_exhibit(entry, dimensions, responsive_uploads, body_responsive)
+        pages[f'{url.lstrip("/")}/index.html'] = layout(f'{entry["title"]} · DNS Museum', content, description, assets, url)
+        search_index.append({"url": url, "slug": entry["slug"], "title": entry["title"], "summary": description,
+                             "text": " ".join([str(entry["category"]), " ".join(entry["tags"]), str(entry["body"])])})
+    # Older tabs construct exhibit links from slugs and cannot display site pages.
+    exhibits = [item for item in search_index if "slug" in item]
+    pages["search-index.json"] = json.dumps(exhibits, ensure_ascii=False, separators=(",", ":")) + "\n"
+    pages["museum-search.json"] = json.dumps(search_index, ensure_ascii=False, separators=(",", ":")) + "\n"
+    sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>https://dns.museum{xml_escape(item["url"])}</loc></url>' for item in search_index) + '</urlset>\n'
     pages["sitemap.xml"] = sitemap
 
     output.mkdir(parents=True, exist_ok=True)
