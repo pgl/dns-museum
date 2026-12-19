@@ -38,7 +38,6 @@ const quickSearch = document.querySelector("[data-quick-search]");
 if (quickSearch) {
   const input = quickSearch.querySelector("input");
   const list = quickSearch.querySelector(".quick-search-results");
-  const shortcuts = new Set([...quickSearch.querySelectorAll(".quick-search-pages a")].map(link => link.href));
   const status = quickSearch.querySelector("[role=status]");
   let results = null;
   let loading = false;
@@ -61,13 +60,13 @@ if (quickSearch) {
     if (!results) return;
     const query = normalize(input.value.trim()).replace(/\s+/g, " ");
     const terms = query.split(/\s+/).filter(Boolean);
-    matches = results.filter(({ item, link, text }) => {
-      item.hidden = query ? !terms.every((term) => text.includes(term)) : shortcuts.has(link.href);
+    matches = results.filter(({ item, link, text, isPage }) => {
+      item.hidden = query ? !terms.every((term) => text.includes(term)) : isPage;
       link.setAttribute("aria-selected", "false");
       return !item.hidden;
     });
     const rank = ({ normalizedTitle }) => normalizedTitle === query ? 0 : normalizedTitle.startsWith(query) ? 1 : normalizedTitle.includes(query) ? 2 : terms.every((term) => normalizedTitle.includes(term)) ? 3 : 4;
-    if (query) matches.sort((a, b) => rank(a) - rank(b));
+    if (query) matches.sort((a, b) => Number(b.isPage) - Number(a.isPage) || rank(a) - rank(b));
     matches.forEach(({ item }) => list.append(item));
     list.scrollTop = 0;
     select(matches.length ? 0 : -1);
@@ -84,7 +83,7 @@ if (quickSearch) {
       if (!response.ok) throw new Error("Could not load the search index.");
       const entries = await response.json();
       const fragment = document.createDocumentFragment();
-      const loadedResults = entries.map(({ url, title, summary, text }, index) => {
+      const loadedResults = entries.map(({ url, slug, title, summary, text, thumbnail }, index) => {
         const item = document.createElement("li");
         const link = document.createElement("a");
         const heading = document.createElement("strong");
@@ -98,9 +97,17 @@ if (quickSearch) {
         heading.textContent = title;
         description.textContent = summary;
         link.append(heading, description);
+        if (thumbnail) {
+          const image = new Image();
+          image.alt = "";
+          image.loading = "lazy";
+          image.addEventListener("error", () => image.remove(), { once: true });
+          image.src = thumbnail;
+          link.append(image);
+        }
         item.append(link);
         fragment.append(item);
-        return { item, link, normalizedTitle: normalize(title), text: normalize(`${title} ${summary} ${text}`) };
+        return { item, link, isPage: !slug, normalizedTitle: normalize(title), text: normalize(`${title} ${summary} ${text}`) };
       });
       list.append(fragment);
       results = loadedResults;
