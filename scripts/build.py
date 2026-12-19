@@ -196,7 +196,13 @@ def render_inline(source: str, body_responsive: dict[str, tuple[str, int, int]] 
         return f'<a href="{esc(url)}" rel="noopener noreferrer">{label}</a>' if safe_url(url) else label
 
     value = re.sub(r"\[([^\]]+)\]\(([^\s)]+)\)", link, value)
-    value = re.sub(r"`([^`]+)`", r"<code>\1</code>", value)
+
+    def inline_code(match: re.Match[str]) -> str:
+        text = match.group(1)
+        marker = " data-copy-command" if text.startswith(("dig ", "nslookup ")) else ""
+        return f"<code{marker}>{text}</code>"
+
+    value = re.sub(r"`([^`]+)`", inline_code, value)
     value = re.sub(r"\*\*\*([^*]+)\*\*\*", r"<strong><em>\1</em></strong>", value)
     value = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", value)
     return re.sub(r"\*([^*]+)\*", r"<em>\1</em>", value)
@@ -368,22 +374,22 @@ def render_txt() -> str:
 <section class="prose">
 <h2>List all exhibit names</h2>
 <p>The museum allows public zone transfers (AXFR) for <code>exhibit.dns.museum</code>. This command lists the DNS names of all exhibits in alphabetical order.</p>
-<pre><code>dig @ns1.domainintelligence.uk exhibit.dns.museum. AXFR +noall +answer | awk '$4 == "TXT" {print $1}' | sort -u</code></pre>
+<pre><code data-copy-command>dig @ns1.domainintelligence.uk exhibit.dns.museum. AXFR +noall +answer | awk '$4 == "TXT" {print $1}' | sort -u</code></pre>
 <p>Choose a name from the list and use it in a TXT or URI lookup. If a zone transfer is unavailable, choose an exhibit from the <a href="/collection/">collection</a>.</p>
 <h2>Try a lookup</h2>
 <p>Open a terminal and ask for the TXT record for <a href="/exhibits/doom-over-dns">Doom over DNS</a>.</p>
-<pre><code>dig +short TXT doom-over-dns.exhibit.dns.museum.</code></pre>
+<pre><code data-copy-command>dig +short TXT doom-over-dns.exhibit.dns.museum.</code></pre>
 <p>You should get this answer.</p>
 <pre class="dns-answer"><samp>"Doom encoded into TXT records"</samp></pre>
 <p>On Windows, or if you do not have <code>dig</code>, use <code>nslookup</code>.</p>
-<pre><code>nslookup -type=TXT doom-over-dns.exhibit.dns.museum.</code></pre>
+<pre><code data-copy-command>nslookup -type=TXT doom-over-dns.exhibit.dns.museum.</code></pre>
 <h2>Look up another exhibit</h2>
 <p>Choose an exhibit from the <a href="/collection/">collection</a>. Take the part of its address after <code>/exhibits/</code> and add <code>.exhibit.dns.museum.</code> to it. Keep any hyphens.</p>
 <p>For example, the address of <a href="/exhibits/catdns">CatDNS</a> ends in <code>/exhibits/catdns</code>. This command gets its summary.</p>
-<pre><code>dig +short TXT catdns.exhibit.dns.museum.</code></pre>
+<pre><code data-copy-command>dig +short TXT catdns.exhibit.dns.museum.</code></pre>
 <h2>Get the full exhibit address</h2>
 <p>Change the record type to <code>URI</code> and keep the same name.</p>
-<pre><code>dig +short URI catdns.exhibit.dns.museum.</code></pre>
+<pre><code data-copy-command>dig +short URI catdns.exhibit.dns.museum.</code></pre>
 <pre class="dns-answer"><samp>10 1 "https://dns.museum/exhibits/catdns"</samp></pre>
 <p>The first two numbers give the priority and weight. Open the address in quotes to see the exhibit.</p>
 </section></article>'''
@@ -424,7 +430,7 @@ def render_exhibit(entry: dict[str, object], dimensions: dict[str, tuple[int, in
         image_element = f'<img src="{esc(image_url)}" alt="{esc(image_label)}"{image_sizes(image_url, dimensions)} loading="lazy">'
     media = f'<aside class="exhibit-media"><figure><a class="full-size-image-link" href="{esc(image_url)}" aria-label="View full-size image: {esc(image_label)}">{image_element}</a><figcaption><span>{caption}</span><span>View full size ↗</span></figcaption></figure></aside>' if image_url else ""
     category = str(entry["category"])
-    content = f'<article class="exhibit journal-exhibit"><div class="exhibit-toolbar"><a class="back-link" href="/collection/">← Collection</a></div><header><div><p class="eyebrow"><a href="{esc(category_url(category))}">{esc(category)}</a> / Exhibit</p><h1>{esc(entry["title"])}</h1></div><p class="lede">{esc(entry["summary"])}</p></header><div class="exhibit-meta"><p class="tags">{tags}</p>{date_label}</div><div class="exhibit-content"><div><section class="prose">{render_markdown(str(entry["body"]), body_responsive)}</section>{source}<details class="txt-lookup"><summary>Read the summary over DNS</summary><pre><code>dig +short TXT {esc(entry["slug"])}.exhibit.dns.museum.</code></pre><a href="/txt/">How to look up exhibits over DNS</a></details></div>{media}</div></article>'
+    content = f'<article class="exhibit journal-exhibit"><div class="exhibit-toolbar"><a class="back-link" href="/collection/">← Collection</a></div><header><div><p class="eyebrow"><a href="{esc(category_url(category))}">{esc(category)}</a> / Exhibit</p><h1>{esc(entry["title"])}</h1></div><p class="lede">{esc(entry["summary"])}</p></header><div class="exhibit-meta"><p class="tags">{tags}</p>{date_label}</div><div class="exhibit-content"><div><section class="prose">{render_markdown(str(entry["body"]), body_responsive)}</section>{source}<details class="txt-lookup"><summary>Read the summary over DNS</summary><pre><code data-copy-command>dig +short TXT {esc(entry["slug"])}.exhibit.dns.museum.</code></pre><a href="/txt/">How to look up exhibits over DNS</a></details></div>{media}</div></article>'
     return content, str(entry["summary"])
 
 
