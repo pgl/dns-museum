@@ -18,6 +18,8 @@ python3 scripts/build.py --output-dir dist
 
 The generated directory contains HTML, the search index, sitemap, and required assets. CSS and JavaScript use content-versioned URLs. The production Caddy configuration in `caddy/dns-museum.caddy.conf` caches versioned code and gives images a shorter cache lifetime.
 
+The homepage selects six published exhibits with preview images when the page loads. The selection changes at midnight UTC. The browser uses the same order for all visitors, so there is no daily build or scheduled job. Rebuild the site when exhibits or previews change. Visitors who disable JavaScript see a fixed selection.
+
 ## Preview locally
 
 With Caddy installed, run this from the repository root after building `dist`:

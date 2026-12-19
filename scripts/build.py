@@ -317,39 +317,34 @@ def preview_image(url: str, dimensions: dict[str, tuple[int, int]],
     return f'<img src="{esc(src)}" alt=""{image_sizes(url, dimensions)}{responsive} loading="lazy" decoding="async">'
 
 
-def render_preview_cards(entries: list[dict[str, object]], images: dict[str, str], *, featured: bool = False, show_category: bool = True) -> str:
-    heading = "h3" if featured else "h2"
-    grid_class = "home-featured-grid preview-card-grid" if featured else "preview-card-grid"
-    parts = [f'<ul class="{grid_class}" role="list">']
-    anchored: set[str] = set()
-    for entry in entries:
-        slug = esc(entry["slug"])
-        category = str(entry["category"])
-        image = images.get(str(entry["image"]))
-        media = f'<div class="preview-card-image">{image}</div>' if image else ""
-        anchor = ""
-        if featured and category not in anchored:
-            anchor = f' id="{esc(section_anchor(category))}"'
-            anchored.add(category)
-        label = f'<p class="preview-card-category">{esc(category)}</p>' if show_category else ""
-        parts.append(f'<li{anchor}><a class="preview-card" href="{esc(exhibit_url(entry))}" aria-labelledby="preview-{slug}">{media}<div class="preview-card-body">{label}<{heading} class="preview-card-title" id="preview-{slug}">{esc(entry["title"])}</{heading}><p class="preview-card-summary">{esc(entry["summary"])}</p></div></a></li>')
-    parts.append('</ul>')
-    return ''.join(parts)
+def render_preview_card(entry: dict[str, object], images: dict[str, str], *, heading: str, show_category: bool = True) -> str:
+    slug = esc(entry["slug"])
+    category = esc(entry["category"])
+    image = images.get(str(entry["image"]))
+    media = f'<div class="preview-card-image">{image}</div>' if image else ""
+    label = f'<p class="preview-card-category">{category}</p>' if show_category else ""
+    return f'<li><a class="preview-card" href="{esc(exhibit_url(entry))}" aria-labelledby="preview-{slug}">{media}<div class="preview-card-body">{label}<{heading} class="preview-card-title" id="preview-{slug}">{esc(entry["title"])}</{heading}><p class="preview-card-summary">{esc(entry["summary"])}</p></div></a></li>'
 
 
 def render_home(entries: list[dict[str, object]], images: dict[str, str]) -> str:
     illustrated = {entry["slug"]: entry for entry in entries if images.get(str(entry["image"]))}
-    order = dict.fromkeys((*FEATURED_EXHIBITS, *illustrated))
-    featured = [illustrated[slug] for slug in order if slug in illustrated][:len(FEATURED_EXHIBITS)]
-    cards = render_preview_cards(featured, images, featured=True)
-    return f'''<div class="museum-home collection"><header class="home-masthead"><h1>The DNS Museum</h1><p>A field guide to unusual uses of the Domain Name System.</p></header><section class="home-featured" id="collection" aria-labelledby="featured-heading"><div class="featured-heading"><h2 id="featured-heading">Featured exhibits</h2><a href="/collection/">View all {exhibit_count(len(entries))} <span aria-hidden="true">→</span></a></div>{cards}</section></div>'''
+    mixed = sorted(illustrated, key=lambda slug: hashlib.blake2s(str(slug).encode()).digest())
+    order = dict.fromkeys((*FEATURED_EXHIBITS, *mixed))
+    cards = [render_preview_card(illustrated[slug], images, heading="h3") for slug in order if slug in illustrated]
+    count = len(FEATURED_EXHIBITS)
+    fallback = ''.join(cards[:count])
+    remaining = ''.join(cards[count:])
+    template = f'<template data-featured-pool>{remaining}</template>' if remaining else ""
+    anchors = ''.join(f'<span id="{section_anchor(category)}"></span>' for category in BASE_CATEGORIES)
+    return f'''<div class="museum-home collection"><header class="home-masthead"><h1>The DNS Museum</h1><p>A field guide to unusual uses of the Domain Name System.</p></header><section class="home-featured" id="collection" aria-labelledby="featured-heading">{anchors}<div class="featured-heading"><h2 id="featured-heading">Featured exhibits</h2><a href="/collection/">View all {exhibit_count(len(entries))} <span aria-hidden="true">→</span></a></div><ul class="home-featured-grid preview-card-grid" role="list">{fallback}</ul>{template}</section></div>'''
 
 
 def render_gallery(title: str, summary: str, entries: list[dict[str, object]], images: dict[str, str],
                    *, category: bool = False) -> str:
     page_class = "category-gallery" if category else "collection-page"
     back = '<a class="back-link" href="/categories/">← All categories</a>' if category else ""
-    cards = render_preview_cards(entries, images, show_category=not category)
+    items = ''.join(render_preview_card(entry, images, heading="h2", show_category=not category) for entry in entries)
+    cards = f'<ul class="preview-card-grid" role="list">{items}</ul>'
     return f'<section class="collection {page_class}">{back}<header class="section-heading"><h1>{esc(title)}</h1><p>{esc(summary)}</p><p class="gallery-count">{exhibit_count(len(entries))}</p></header>{cards}</section>'
 
 
