@@ -64,6 +64,9 @@ h1, h2, h3 { margin: 0; color: var(--navy); font-family: var(--font); letter-spa
 .quick-search-results li[hidden] { display: none; }
 .quick-search-results a { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.15rem; padding: 0.65rem; border-top: 1px solid var(--line); color: var(--navy); text-decoration: none; }
 .quick-search-results :is(strong, span) { grid-column: 1; }
+.quick-search-results small { display: inline-block; vertical-align: middle; margin-left: .2rem; padding: .16rem .38rem; border-radius: .2rem; font-size: .68rem; font-weight: 700; line-height: 1.2; letter-spacing: .04em; text-transform: uppercase; }
+.result-page { background: #18536a; color: white; }
+.result-exhibit { background: #f1e5d7; color: #694327; }
 .quick-search-results img { grid-area: 1 / 2 / 3; align-self: center; margin-left: .55rem; max-width: clamp(3.5rem, 16vw, 5rem); max-height: 3.75rem; border: 1px solid #8799a6; }
 .quick-search-results a:hover, .quick-search-results a:focus-visible { background: var(--surface-blue); }
 .exhibit-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
