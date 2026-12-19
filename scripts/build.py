@@ -21,7 +21,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DESCRIPTION = "The DNS Museum is a field guide to unusual uses of the Domain Name System."
-TXT_SUMMARY = "Look up an exhibit summary in a DNS TXT record with dig or nslookup, and get the full page address from its URI record."
+TXT_SUMMARY = "List all exhibits with a DNS zone transfer (AXFR). Use dig or nslookup to read TXT summaries and find exhibit links in URI records."
 COLLECTION_SUMMARY = "Browse all DNS Museum exhibits in alphabetical order."
 CATEGORIES_SUMMARY = "Browse the exhibits by the way they use DNS."
 ABOUT_SUMMARY = "Learn how Peter Lowe’s talk about unusual uses of DNS became the DNS Museum."
@@ -366,6 +366,10 @@ def render_txt() -> str:
 <header><p class="eyebrow">Using the collection</p><h1>Exhibits over DNS TXT records</h1>
 <p class="lede">Each exhibit has a DNS name. Its TXT record gives you the summary. Its URI record points to the full exhibit on the web.</p></header>
 <section class="prose">
+<h2>List all exhibit names</h2>
+<p>The museum allows public zone transfers (AXFR) for <code>exhibit.dns.museum</code>. This command lists the DNS names of all exhibits in alphabetical order.</p>
+<pre><code>dig @ns1.domainintelligence.uk exhibit.dns.museum. AXFR +noall +answer | awk '$4 == "TXT" {print $1}' | sort -u</code></pre>
+<p>Choose a name from the list and use it in a TXT or URI lookup. If a zone transfer is unavailable, choose an exhibit from the <a href="/collection/">collection</a>.</p>
 <h2>Try a lookup</h2>
 <p>Open a terminal and ask for the TXT record for <a href="/exhibits/doom-over-dns">Doom over DNS</a>.</p>
 <pre><code>dig +short TXT doom-over-dns.exhibit.dns.museum.</code></pre>
