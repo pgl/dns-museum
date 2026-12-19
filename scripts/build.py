@@ -599,7 +599,9 @@ def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, sour
     for url, title, description, content in site_pages:
         browser_title = title if url == "/" else f"{title} · DNS Museum"
         pages[f'{url.lstrip("/")}index.html'] = layout(browser_title, content, description, assets, url)
-        search_index.append({"url": url, "title": title, "summary": description, "text": "home" if url == "/" else ""})
+        search_title = "TXT records" if url == "/txt/" else title
+        aliases = {"/": "home", "/txt/": title}.get(url, "")
+        search_index.append({"url": url, "title": search_title, "summary": description, "text": aliases})
     exhibits = []
     for entry in entries:
         url = exhibit_url(entry)

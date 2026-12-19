@@ -87,6 +87,8 @@ if (quickSearch) {
         const item = document.createElement("li");
         const link = document.createElement("a");
         const heading = document.createElement("strong");
+        const type = document.createElement("small");
+        const isPage = !slug;
         const description = document.createElement("span");
         link.href = url;
         link.id = `quick-search-result-${index}`;
@@ -95,6 +97,9 @@ if (quickSearch) {
         link.tabIndex = -1;
         item.setAttribute("role", "presentation");
         heading.textContent = title;
+        type.textContent = isPage ? "Page" : "Exhibit";
+        type.className = isPage ? "result-page" : "result-exhibit";
+        heading.append(" ", type);
         description.textContent = summary;
         link.append(heading, description);
         if (thumbnail) {
@@ -107,7 +112,7 @@ if (quickSearch) {
         }
         item.append(link);
         fragment.append(item);
-        return { item, link, isPage: !slug, normalizedTitle: normalize(title), text: normalize(`${title} ${summary} ${text}`) };
+        return { item, link, isPage, normalizedTitle: normalize(title), text: normalize(`${title} ${summary} ${text}`) };
       });
       list.append(fragment);
       results = loadedResults;
