@@ -18,7 +18,7 @@ python3 scripts/build.py --output-dir dist
 
 The generated directory contains HTML, the search index, sitemap, and required assets. CSS and JavaScript use content-versioned URLs. The production Caddy configuration in `caddy/dns-museum.caddy.conf` caches versioned code and gives images a shorter cache lifetime.
 
-The homepage selects six published exhibits with preview images when the page loads. The selection changes at midnight UTC. The browser uses the same order for all visitors, so there is no daily build or scheduled job. Rebuild the site when exhibits or previews change. Visitors who disable JavaScript see a fixed selection.
+The builder selects six published exhibits with previews for the current UTC date. It advances six places each day through a stable order. All visitors receive the same static HTML, including visitors who disable JavaScript. Rebuild the full site when exhibits or previews change.
 
 ## Preview locally
 
@@ -35,6 +35,38 @@ Open `http://127.0.0.1:8081`. The preview listens on the loopback interface and 
 Review and commit changes, then push the deployed commit to GitHub. Build from the reviewed commit and the current editorial content. Confirm that all published exhibits and referenced uploads are present. Back up editorial content before any change to it.
 
 Serve only the generated directory, with HTTPS, compression, and a static file server. Route extensionless exhibit URLs to their `index.html` files without changing their paths. Do not enable PHP for the museum. Deploy to a fresh directory and switch the web server to it after validation. Confirm the home page, categories, exhibit pages, search index, uploaded images, and missing-page responses after the switch. Keep the existing content and uploads outside the public web root.
+
+## Daily homepage refresh on escher
+
+`dns-museum-homepage.timer` runs at midnight UTC and catches up after downtime.
+The service runs as `pgl` and uses the deployed builder, the editorial files in
+`/var/www/dns.museum/content`, and the existing static site. The `--home-only`
+option replaces `site-static/index.html` atomically. Caddy serves the new file
+without a reload.
+
+After deploying the matching build, install or update the units from the reviewed checkout.
+
+```sh
+cd /var/www/dns.museum/source
+sudo -n systemd-analyze verify systemd/dns-museum-homepage.{service,timer}
+sudo -n install -m 0644 systemd/dns-museum-homepage.{service,timer} /etc/systemd/system/
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable --now dns-museum-homepage.timer
+sudo -n systemctl start dns-museum-homepage.service
+systemctl list-timers --all dns-museum-homepage.timer
+```
+
+If a refresh fails, the previous homepage stays in place. Check the service log
+for the failing path or input. Correct the problem, run a full deployment if the
+published files have changed, and start the service again. Verify the six links
+and images on the homepage.
+
+```sh
+sudo -n journalctl -u dns-museum-homepage.service -n 25 --no-pager
+```
+
+Before reverting to a builder without `--home-only`, disable the timer with
+`sudo -n systemctl disable --now dns-museum-homepage.timer`.
 
 ## Exhibit hostnames
 

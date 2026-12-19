@@ -12,7 +12,7 @@ import re
 import shutil
 import sys
 import tempfile
-from datetime import datetime
+from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
@@ -332,17 +332,20 @@ def render_preview_card(entry: dict[str, object], images: dict[str, str], *, hea
     return f'<li><a class="preview-card" href="{esc(exhibit_url(entry))}" aria-labelledby="preview-{slug}">{media}<div class="preview-card-body">{label}<{heading} class="preview-card-title" id="preview-{slug}">{esc(entry["title"])}</{heading}><p class="preview-card-summary">{esc(entry["summary"])}</p></div></a></li>'
 
 
-def render_home(entries: list[dict[str, object]], images: dict[str, str]) -> str:
+def render_home(entries: list[dict[str, object]], images: dict[str, str], *, utc_date: date | None = None) -> str:
     illustrated = {entry["slug"]: entry for entry in entries if images.get(str(entry["image"]))}
     mixed = sorted(illustrated, key=lambda slug: hashlib.blake2s(str(slug).encode()).digest())
     order = dict.fromkeys((*FEATURED_EXHIBITS, *mixed))
-    cards = [render_preview_card(illustrated[slug], images, heading="h3") for slug in order if slug in illustrated]
-    count = len(FEATURED_EXHIBITS)
-    fallback = ''.join(cards[:count])
-    remaining = ''.join(cards[count:])
-    template = f'<template data-featured-pool>{remaining}</template>' if remaining else ""
+    pool = [illustrated[slug] for slug in order if slug in illustrated]
+    if not pool:
+        raise ValueError("No published exhibits have preview images for the homepage.")
+    day = ((utc_date or datetime.now(timezone.utc).date()) - date(1970, 1, 1)).days
+    count = min(len(FEATURED_EXHIBITS), len(pool))
+    # Consecutive UTC days take consecutive cards from one circular list.
+    start = day * count % len(pool)
+    cards = ''.join(render_preview_card(pool[(start + index) % len(pool)], images, heading="h3") for index in range(count))
     anchors = ''.join(f'<span id="{section_anchor(category)}"></span>' for category in BASE_CATEGORIES)
-    return f'''<div class="museum-home collection"><header class="home-masthead"><h1>The DNS Museum</h1><p>A field guide to unusual uses of the Domain Name System.</p></header><section class="home-featured" id="collection" aria-labelledby="featured-heading">{anchors}<div class="featured-heading"><h2 id="featured-heading">Featured exhibits</h2><a href="/collection/">View all {exhibit_count(len(entries))} <span aria-hidden="true">→</span></a></div><ul class="home-featured-grid preview-card-grid" role="list">{fallback}</ul>{template}</section></div>'''
+    return f'''<div class="museum-home collection"><header class="home-masthead"><h1>The DNS Museum</h1><p>A field guide to unusual uses of the Domain Name System.</p></header><section class="home-featured" id="collection" aria-labelledby="featured-heading">{anchors}<div class="featured-heading"><h2 id="featured-heading">Featured exhibits</h2><a href="/collection/">View all {exhibit_count(len(entries))} <span aria-hidden="true">→</span></a></div><ul class="home-featured-grid preview-card-grid" role="list">{cards}</ul></section></div>'''
 
 
 def render_gallery(title: str, summary: str, entries: list[dict[str, object]], images: dict[str, str],
@@ -480,16 +483,74 @@ def local_image_dimensions(entries: list[dict[str, object]], uploads_dir: Path, 
     return found
 
 
-def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, source_public: Path) -> int:
+def published_entries(content_dir: Path) -> list[dict[str, object]]:
     entries = [parse_entry(path) for path in sorted(content_dir.glob("*.md"))]
-    entries = sorted((entry for entry in entries if entry["status"] == "published"), key=lambda item: str(item["title"]).casefold())
-    upload_refs = local_upload_references(entries)
-    dimensions = local_image_dimensions(entries, uploads_dir, assets)
-    responsive_uploads = {
+    return sorted((entry for entry in entries if entry["status"] == "published"), key=lambda item: str(item["title"]).casefold())
+
+
+def preview_uploads(entries: list[dict[str, object]], uploads_dir: Path) -> dict[str, list[tuple[str, int]]]:
+    return {
         str(entry["image"]): derivatives
         for entry in entries
         if entry["image"] and (derivatives := upload_webp_urls(str(entry["image"]), uploads_dir))
     }
+
+
+def preview_images(entries: list[dict[str, object]], dimensions: dict[str, tuple[int, int]],
+                   responsive_uploads: dict[str, list[tuple[str, int]]], assets: Path) -> dict[str, str]:
+    return {url: preview_image(url, dimensions, responsive_uploads, assets)
+            for url in {str(entry["image"]) for entry in entries if entry["image"]}}
+
+
+def refresh_home(content_dir: Path, output: Path, uploads_dir: Path) -> None:
+    destination = output / "index.html"
+    if destination.is_symlink() or not destination.is_file():
+        raise ValueError(f"Homepage refresh requires an existing static homepage: {destination}")
+
+    assets = output / "static"
+    served_uploads = output / UPLOAD_URL.lstrip("/")
+    for relative in ("css/site.css", "js/museum.js", "images/museum-logo.svg", "images/favicon.svg"):
+        if not (assets / relative).is_file():
+            raise ValueError(f"Published homepage asset is missing: {assets / relative}")
+
+    entries = published_entries(content_dir)
+    # A partial editorial update must not change the homepage ahead of the collection.
+    index = json.loads((output / "search-index.json").read_text(encoding="utf-8"))
+    if [(item["slug"], item["title"], item["summary"]) for item in index] != [
+        (entry["slug"], entry["title"], entry["summary"]) for entry in entries
+    ]:
+        raise ValueError("Editorial content differs from the published collection. Deploy a full build before refreshing.")
+    for relative in sorted(local_upload_references(entries)):
+        for directory in (uploads_dir, served_uploads):
+            if not (directory / relative).is_file():
+                raise ValueError(f"Published exhibit references a missing upload: {directory / relative}")
+    for entry in entries:
+        page = output / exhibit_url(entry).lstrip("/") / "index.html"
+        if not page.is_file():
+            raise ValueError(f"Published exhibit page is missing: {page}. Run a full build to publish editorial changes.")
+        image = str(entry["image"])
+        if image.startswith("/static/") and not image.startswith(UPLOAD_URL):
+            source = output / urlparse(image).path.lstrip("/")
+            if not source.is_file():
+                raise ValueError(f"Published exhibit preview image is missing: {source}")
+
+    dimensions = local_image_dimensions(entries, served_uploads, assets)
+    images = preview_images(entries, dimensions, preview_uploads(entries, served_uploads), assets)
+    page = layout("The DNS Museum", render_home(entries, images), DEFAULT_DESCRIPTION, assets, "/")
+    if destination.read_text(encoding="utf-8") == page:
+        return
+    with tempfile.TemporaryDirectory(prefix=".dns-museum-home-", dir=output) as temporary:
+        staged = Path(temporary) / "index.html"
+        staged.write_text(page, encoding="utf-8")
+        staged.chmod(0o644)
+        os.replace(staged, destination)
+
+
+def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, source_public: Path) -> int:
+    entries = published_entries(content_dir)
+    upload_refs = local_upload_references(entries)
+    dimensions = local_image_dimensions(entries, uploads_dir, assets)
+    responsive_uploads = preview_uploads(entries, uploads_dir)
     body_responsive = {}
     for rel in upload_refs:
         original = UPLOAD_URL + rel
@@ -516,8 +577,7 @@ def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, sour
                 derivative_path = Path(derivative[0][len(UPLOAD_URL):])
                 copied.append((uploads_dir / derivative_path, output / UPLOAD_URL.lstrip("/") / derivative_path))
 
-    images = {url: preview_image(url, dimensions, responsive_uploads, assets)
-              for url in {str(entry["image"]) for entry in entries if entry["image"]}}
+    images = preview_images(entries, dimensions, responsive_uploads, assets)
     sections = {category: items for category, items in collection_sections(entries).items() if items}
     site_pages = [
         ("/", "The DNS Museum", DEFAULT_DESCRIPTION, render_home(entries, images)),
@@ -574,7 +634,8 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=ROOT, help="repository root (defaults to this script's parent repository)")
     parser.add_argument("--content-dir", type=Path, help="directory containing exhibit Markdown files; defaults to ROOT/content/exhibits")
     parser.add_argument("--uploads-dir", type=Path, help="directory containing uploads; defaults to the content directory's sibling uploads directory")
-    parser.add_argument("--output-dir", type=Path, help="new static web root; it must not already exist; defaults to ROOT/dist")
+    parser.add_argument("--output-dir", type=Path, help="static web root; defaults to ROOT/dist")
+    parser.add_argument("--home-only", action="store_true", help="refresh index.html in an existing static web root")
     args = parser.parse_args()
     root = args.root.resolve()
     content_dir = (args.content_dir or (root / "content/exhibits")).resolve()
@@ -588,10 +649,14 @@ def main() -> int:
     if output in {root, source_public} or output in root.parents or output.is_relative_to(source_public):
         print("Static build failed: output directory must be separate from the repository and source public directory.", file=sys.stderr)
         return 1
-    if output.exists():
+    if not args.home_only and output.exists():
         print(f"Static build failed: output directory already exists: {output}. Choose a new versioned directory.", file=sys.stderr)
         return 1
     try:
+        if args.home_only:
+            refresh_home(content_dir, output, uploads_dir)
+            print(f"Refreshed homepage in {output}")
+            return 0
         output.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".dns-museum-build-", dir=output.parent) as temporary:
             staged = Path(temporary) / "site"

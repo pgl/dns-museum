@@ -1,0 +1,16 @@
+[Unit]
+Description=Refresh the DNS Museum homepage for the current UTC day
+RequiresMountsFor=/var/www/dns.museum
+
+[Service]
+Type=oneshot
+User=pgl
+WorkingDirectory=/var/www/dns.museum/source
+ExecStart=/usr/bin/python3 -I scripts/build.py --home-only --content-dir ../content/exhibits --uploads-dir ../content/uploads --output-dir ../site-static
+TimeoutStartSec=2min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/www/dns.museum/site-static
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
