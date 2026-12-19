@@ -285,7 +285,7 @@ def layout(title: str, content: str, description: str, assets: Path, page_url: s
         current = ''
         if page_url == url:
             current = ' aria-current="page"'
-        elif (url != "/" and page_url.startswith(url)) or (url == "/collection/" and page_url.startswith("/exhibits/")):
+        elif page_url.startswith(url) or (url == "/collection/" and page_url.startswith("/exhibits/")):
             current = ' aria-current="location"'
         return f'<a href="{url}"{current}>{label}</a>'
 
@@ -295,27 +295,30 @@ def layout(title: str, content: str, description: str, assets: Path, page_url: s
     favicon_version = asset_version(assets / "images/favicon.svg")
     home_current = ' aria-current="page"' if page_url == "/" else ''
     navigation = ''.join(nav_link(url, label) for url, label in (("/collection/", "Collection"), ("/categories/", "Categories"), ("/txt/", "TXT records"), ("/about/", "About")))
-    search_navigation = nav_link("/", "Home") + navigation
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="{esc(description)}"><title>{esc(title)}</title><link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg?v={favicon_version}"><link rel="stylesheet" href="/static/css/site.css?v={css_version}"></head><body>
 <a class="skip-link" href="#content">Skip to content</a><header class="site-header"><a class="wordmark" href="/"{home_current}><img class="museum-logo" src="/static/images/museum-logo.svg?v={logo_version}" alt="" width="44" height="44"><span>The</span><strong>DNS</strong><span>Museum</span></a><nav class="site-nav" aria-label="Main navigation">{navigation}<button type="button" class="quick-search-trigger" data-search-open aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"><span class="search-icon" aria-hidden="true"></span>Search <kbd>⌘ K</kbd></button></nav></header><main id="content">{content}</main>
-<dialog class="quick-search" data-quick-search aria-labelledby="quick-search-title"><div class="quick-search-heading"><h2 id="quick-search-title">Search the museum</h2><button type="button" data-search-close aria-label="Close search">×</button></div><nav class="quick-search-pages" aria-label="Main pages">{search_navigation}</nav><label for="quick-search-input">Search exhibits and pages</label><input id="quick-search-input" type="search" placeholder="Search titles, topics, and text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-search-results" aria-describedby="quick-search-help"><small id="quick-search-help">Use Tab or the arrow keys to choose a result, then press Enter.</small><p class="quick-search-status" role="status" aria-live="polite"></p><ul id="quick-search-results" class="quick-search-results" role="listbox"></ul></dialog><footer><p>A field guide to unusual uses of DNS. Original content by Peter Lowe is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; third-party material is excluded. <span class="footer-separator" aria-hidden="true">•</span> <a href="/about/">About</a> <span class="footer-separator" aria-hidden="true">•</span> <a href="https://github.com/pgl/dns-museum">GitHub</a></p></footer><script src="/static/js/museum.js?v={js_version}" defer></script></body></html>'''
+<dialog class="quick-search" data-quick-search aria-labelledby="quick-search-title"><div class="quick-search-heading"><h2 id="quick-search-title">Search the museum</h2><button type="button" data-search-close aria-label="Close search">×</button></div><label for="quick-search-input">Search exhibits and pages</label><input id="quick-search-input" type="search" placeholder="Search titles, topics, and text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-search-results" aria-describedby="quick-search-help"><small id="quick-search-help">Use Tab or the arrow keys to choose a result, then press Enter.</small><p class="quick-search-status" role="status" aria-live="polite"></p><ul id="quick-search-results" class="quick-search-results" role="listbox"></ul></dialog><footer><p>A field guide to unusual uses of DNS. Original content by Peter Lowe is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; third-party material is excluded. <span class="footer-separator" aria-hidden="true">•</span> <a href="/about/">About</a> <span class="footer-separator" aria-hidden="true">•</span> <a href="https://github.com/pgl/dns-museum">GitHub</a></p></footer><script src="/static/js/museum.js?v={js_version}" defer></script></body></html>'''
 
 
 def exhibit_count(count: int) -> str:
     return f"{count} {'exhibit' if count == 1 else 'exhibits'}"
 
 
-def preview_image(url: str, dimensions: dict[str, tuple[int, int]],
-                  responsive_uploads: dict[str, list[tuple[str, int]]], assets: Path) -> str:
-    parts = urlparse(url)
-    if url not in dimensions and parts.scheme != "https":
-        return ""
-    candidates = responsive_uploads.get(url, [])
-    if url.startswith("/static/images/talk/"):
-        filename = Path(parts.path).name
+def preview_candidates(url: str, dimensions: dict[str, tuple[int, int]],
+                       responsive_uploads: dict[str, list[tuple[str, int]]], assets: Path) -> list[tuple[str, int]]:
+    if url.startswith("/static/images/talk/") and url in dimensions:
+        filename = Path(urlparse(url).path).name
         thumbnail = f"images/talk/thumbnails/{filename}"
         if size := image_dimensions(assets / thumbnail):
-            candidates = [(f"/static/{thumbnail}", size[0]), (url, dimensions[url][0])]
+            return [(f"/static/{thumbnail}", size[0]), (url, dimensions[url][0])]
+    return responsive_uploads.get(url, [])
+
+
+def preview_image(url: str, dimensions: dict[str, tuple[int, int]],
+                  responsive_uploads: dict[str, list[tuple[str, int]]], assets: Path) -> str:
+    if url not in dimensions and urlparse(url).scheme != "https":
+        return ""
+    candidates = preview_candidates(url, dimensions, responsive_uploads, assets)
     src = candidates[0][0] if candidates else url
     responsive = ""
     if len(candidates) > 1:
@@ -596,15 +599,22 @@ def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, sour
     for url, title, description, content in site_pages:
         browser_title = title if url == "/" else f"{title} · DNS Museum"
         pages[f'{url.lstrip("/")}index.html'] = layout(browser_title, content, description, assets, url)
-        search_index.append({"url": url, "title": title, "summary": description, "text": ""})
+        search_index.append({"url": url, "title": title, "summary": description, "text": "home" if url == "/" else ""})
+    exhibits = []
     for entry in entries:
         url = exhibit_url(entry)
         content, description = render_exhibit(entry, dimensions, responsive_uploads, body_responsive)
         pages[f'{url.lstrip("/")}/index.html'] = layout(f'{entry["title"]} · DNS Museum', content, description, assets, url)
-        search_index.append({"url": url, "slug": entry["slug"], "title": entry["title"], "summary": description,
-                             "text": " ".join([str(entry["category"]), " ".join(entry["tags"]), str(entry["body"])])})
+        exhibit = {"url": url, "slug": entry["slug"], "title": entry["title"], "summary": description,
+                   "text": " ".join([str(entry["category"]), " ".join(entry["tags"]), str(entry["body"])])}
+        exhibits.append(exhibit)
+        image = str(entry["image"])
+        candidates = preview_candidates(image, dimensions, responsive_uploads, assets)
+        if image in dimensions and candidates and candidates[0][0] != image:
+            search_index.append({**exhibit, "thumbnail": candidates[0][0]})
+        else:
+            search_index.append(exhibit)
     # Older tabs construct exhibit links from slugs and cannot display site pages.
-    exhibits = [item for item in search_index if "slug" in item]
     pages["search-index.json"] = json.dumps(exhibits, ensure_ascii=False, separators=(",", ":")) + "\n"
     pages["museum-search.json"] = json.dumps(search_index, ensure_ascii=False, separators=(",", ":")) + "\n"
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>https://dns.museum{xml_escape(item["url"])}</loc></url>' for item in search_index) + '</urlset>\n'
