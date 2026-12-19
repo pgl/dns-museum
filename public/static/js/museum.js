@@ -38,6 +38,7 @@ const quickSearch = document.querySelector("[data-quick-search]");
 if (quickSearch) {
   const input = quickSearch.querySelector("input");
   const list = quickSearch.querySelector(".quick-search-results");
+  const shortcuts = new Set([...quickSearch.querySelectorAll(".quick-search-pages a")].map(link => link.href));
   const status = quickSearch.querySelector("[role=status]");
   let results = null;
   let loading = false;
@@ -61,7 +62,7 @@ if (quickSearch) {
     const query = normalize(input.value.trim()).replace(/\s+/g, " ");
     const terms = query.split(/\s+/).filter(Boolean);
     matches = results.filter(({ item, link, text }) => {
-      item.hidden = !terms.every((term) => text.includes(term));
+      item.hidden = query ? !terms.every((term) => text.includes(term)) : shortcuts.has(link.href);
       link.setAttribute("aria-selected", "false");
       return !item.hidden;
     });

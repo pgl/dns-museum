@@ -54,7 +54,17 @@ h1, h2, h3 { margin: 0; color: var(--navy); font-family: var(--font); letter-spa
 .quick-search-heading h2 { font-size: 1.25rem; }
 .quick-search-heading button { padding: 0.15rem 0.5rem; border: 0; background: transparent; color: var(--muted); font-size: 1.5rem; line-height: 1; }
 .quick-search-heading button:hover { background: var(--surface-blue); color: var(--navy); }
+.quick-search-pages { display: flex; flex-wrap: wrap; gap: .1rem 1rem; padding-bottom: .55rem; margin-bottom: .75rem; border-bottom: 1px solid var(--line); }
+.quick-search-pages a { padding-block: .3rem; font-size: .875rem; font-weight: 650; text-decoration: none; }
+.quick-search-pages a:hover, .quick-search-pages a[aria-current] { text-decoration: underline; }
+.quick-search-pages a[aria-current] { color: var(--accent-dark); }
+@media (max-width: 520px) {
+  .quick-search { padding: .85rem; }
+  .quick-search-pages { column-gap: .5rem; }
+  .quick-search-pages a { font-size: .8rem; }
+}
 .quick-search label { margin-bottom: 0.35rem; }
+#quick-search-help { margin-top: .45rem; }
 .quick-search-status { margin: 0.5rem 0; color: var(--muted); font-size: 0.8rem; }
 .quick-search-results { max-height: 55vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .quick-search-results li[hidden] { display: none; }
