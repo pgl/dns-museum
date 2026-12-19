@@ -303,6 +303,17 @@ a:hover { color: #164a67; }
 .txt-lookup pre, .txt-guide pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .txt-guide pre code { padding: 0; border: 0; background: transparent; color: inherit; }
 .txt-guide .dns-answer { background: #e4ede8; color: #123d3b; }
+.command-block { display: flex; align-items: flex-start; gap: .75rem; margin-block: 1em; padding: .85rem 1rem; border-radius: .35rem; background: #10243b; color: #e9f2fb; }
+.command-block pre { flex: 1; min-width: 0; margin: 0; padding: 0; background: transparent; color: inherit; }
+.command-copy { width: 4.5rem; min-height: 1.75rem; padding: .12rem .25rem; margin-inline: .3rem; font-size: .78rem; border-color: var(--line-strong); background: var(--surface); color: var(--navy); }
+.command-copy:hover { border-color: var(--accent); background: var(--surface-blue); color: var(--ink); }
+.command-block .command-copy { margin: 0; }
+.command-block .command-copy:focus-visible { outline-color: #e9f2fb; }
+@media (max-width: 520px) {
+  .command-block { flex-direction: column; }
+  .command-block pre { width: 100%; }
+  .command-block .command-copy { align-self: flex-end; }
+}
 @media (max-width: 825px) {
   .site-header { flex-wrap: wrap; gap: 0; padding-block: .4rem; }
   .site-nav { width: 100%; justify-content: space-between; }

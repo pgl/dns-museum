@@ -12,6 +12,40 @@ if (featuredPool?.content) {
   }
 }
 
+if (navigator.clipboard?.writeText) {
+  document.querySelectorAll("code[data-copy-command]").forEach((code) => {
+    const button = document.createElement("button");
+    button.className = "command-copy";
+    button.type = "button";
+    button.textContent = "Copy";
+    button.setAttribute("aria-live", "polite");
+    button.title = "Copy command";
+
+    const block = code.closest("pre");
+    if (block) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "command-block";
+      block.before(wrapper);
+      wrapper.append(block, button);
+    } else {
+      code.after(button);
+    }
+
+    let reset;
+    button.addEventListener("click", async () => {
+      clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = "Copied";
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        button.textContent = "Blocked";
+      }
+      reset = setTimeout(() => { button.textContent = "Copy"; }, 2500);
+    });
+  });
+}
+
 const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 
 const quickSearch = document.querySelector("[data-quick-search]");
