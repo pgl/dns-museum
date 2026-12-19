@@ -1,3 +1,17 @@
+const featuredPool = document.querySelector("[data-featured-pool]");
+if (featuredPool?.content) {
+  const grid = document.querySelector(".home-featured-grid");
+  const count = grid.children.length;
+  const cards = [...grid.children, ...featuredPool.content.children];
+  // Consecutive UTC days take consecutive cards from one circular list.
+  const day = Math.floor(Date.now() / 86_400_000);
+  const start = (day * count % cards.length + cards.length) % cards.length;
+  if (start) {
+    const featured = Array.from({ length: count }, (_, index) => cards[(start + index) % cards.length]);
+    grid.replaceChildren(...featured);
+  }
+}
+
 const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 
 const quickSearch = document.querySelector("[data-quick-search]");
