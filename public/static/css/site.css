@@ -237,13 +237,13 @@ a:hover { color: #164a67; }
 .exhibit-meta .updated-at { margin: 0; white-space: nowrap; }
 .exhibit-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: clamp(2rem, 6vw, 5rem); padding-top: 2rem; }
 .exhibit-content > div:only-child { grid-column: 1 / -1; max-width: 48rem; }
-.journal-exhibit .prose { line-height: 1.75; }
+.journal-exhibit .prose { line-height: 1.75; overflow-wrap: anywhere; }
 .journal-exhibit .prose > :first-child { margin-top: 0; }
 .journal-exhibit .source-link { display: grid; gap: .45rem; margin-top: 2.5rem; }
 .journal-exhibit .source-link strong { color: var(--ink); }
 .quick-search-results a[aria-selected="true"] { background: var(--surface-blue); outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (max-width: 700px) {
-  .journal-exhibit header, .exhibit-content { grid-template-columns: 1fr; gap: 1.5rem; }
+  .journal-exhibit header, .exhibit-content { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .exhibit-meta { flex-wrap: wrap; }
   .journal-exhibit header { gap: 1rem; }
 }
@@ -276,8 +276,9 @@ a:hover { color: #164a67; }
 .home-featured-grid, .category-card-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2.25rem 1.65rem; }
 .category-card-grid { margin-top: 1.75rem; }
 .preview-card, .category-card { color: var(--ink); text-decoration: none; display: block; overflow-wrap: anywhere; }
-.preview-card-image, .category-card-image { display: grid; place-items: center; aspect-ratio: 16/9; background: #e6eeeb; margin-bottom: 1rem; overflow: hidden; }
-:is(.preview-card-image,.category-card-image) :is(img,picture) { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.preview-card-image, .category-card-image { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 16/9; background: #e6eeeb; margin-bottom: 1rem; overflow: hidden; }
+:is(.preview-card-image, .category-card-image) img { width: auto; max-height: 100%; object-fit: contain; }
+:is(.preview-card-image, .category-card-image, .journal-exhibit figure) img, .journal-exhibit .body-image { border: 1px solid #8799a6; }
 .preview-card-category, .category-card-count { display: block; margin: 0 0 .4rem; color: var(--accent-dark); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .085em; }
 .preview-card-title, .category-card-title { display: block; margin: 0; font: 600 clamp(1.38rem,2.1vw,1.8rem)/1.15 "Source Serif 4", Georgia, serif; letter-spacing: -.03em; }
 :is(.preview-card,.category-card):is(:hover,:focus-visible) :is(.preview-card-title,.category-card-title) { text-decoration: underline; color: #155677; }
