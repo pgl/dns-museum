@@ -1,4 +1,3 @@
-const searchInput = document.querySelector("[data-collection-search]");
 const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 
 const quickSearch = document.querySelector("[data-quick-search]");
@@ -10,7 +9,6 @@ if (quickSearch) {
   let loading = false;
   let matches = [];
   let matchIndex = -1;
-  let navigated = false;
 
   const select = (index, scroll = false) => {
     matches.forEach(({ link }, i) => link.setAttribute("aria-selected", String(i === index)));
@@ -37,27 +35,26 @@ if (quickSearch) {
     if (query) matches.sort((a, b) => rank(a) - rank(b));
     matches.forEach(({ item }) => list.append(item));
     list.scrollTop = 0;
-    navigated = false;
     select(matches.length ? 0 : -1);
     input.setAttribute("aria-expanded", String(matches.length > 0));
-    status.textContent = `${matches.length} ${matches.length === 1 ? "exhibit" : "exhibits"}`;
+    status.textContent = `${matches.length} ${matches.length === 1 ? "result" : "results"}`;
   };
 
   const load = async () => {
     if (results || loading) return;
     loading = true;
-    status.textContent = "Loading exhibits…";
+    status.textContent = "Loading search results…";
     try {
-      const response = await fetch("/search-index.json");
-      if (!response.ok) throw new Error("Could not load the exhibit index.");
+      const response = await fetch("/museum-search.json");
+      if (!response.ok) throw new Error("Could not load the search index.");
       const entries = await response.json();
       const fragment = document.createDocumentFragment();
-      const loadedResults = entries.map(({ slug, title, summary, text }, index) => {
+      const loadedResults = entries.map(({ url, title, summary, text }, index) => {
         const item = document.createElement("li");
         const link = document.createElement("a");
         const heading = document.createElement("strong");
         const description = document.createElement("span");
-        link.href = `/exhibits/${encodeURIComponent(slug)}`;
+        link.href = url;
         link.id = `quick-search-result-${index}`;
         link.setAttribute("role", "option");
         link.setAttribute("aria-selected", "false");
@@ -109,50 +106,9 @@ if (quickSearch) {
       return;
     }
     if (!["Tab", "ArrowDown", "ArrowUp"].includes(event.key) || !matches.length) return;
-    if (event.key === "Tab" && (!input.value.trim() || (matches.length === 1 && navigated))) return;
+    if (event.key === "Tab" && matches.length === 1) return;
     event.preventDefault();
-    if (event.key !== "Tab" || navigated) {
-      const direction = event.key === "ArrowUp" ? -1 : 1;
-      select((matchIndex + direction + matches.length) % matches.length, true);
-    } else {
-      select(matchIndex, true);
-    }
-    navigated = true;
-  });
-}
-
-if (searchInput) {
-  const cards = Array.from(document.querySelectorAll("[data-exhibit-card]"), (card) => ({
-    card,
-    text: normalize(card.dataset.searchText),
-  }));
-  const status = document.querySelector("#search-status");
-  const emptyMessage = document.querySelector("[data-no-search-results]");
-
-  searchInput.addEventListener("input", () => {
-    const query = normalize(searchInput.value.trim());
-    let visibleCount = 0;
-
-    cards.forEach(({ card, text }) => {
-      const matches = text.includes(query);
-      card.hidden = !matches;
-      if (matches) visibleCount += 1;
-    });
-
-    document.querySelectorAll(".collection-section").forEach((section) => {
-      const sectionCount = section.querySelectorAll("[data-exhibit-card]:not([hidden])").length;
-      section.hidden = sectionCount === 0;
-      section.querySelector(".collection-section-heading > span").textContent = `${sectionCount} ${sectionCount === 1 ? "entry" : "entries"}`;
-      const categoryLink = document.querySelector(`.category-index a[href="#${CSS.escape(section.id)}"]`);
-      if (categoryLink) {
-        categoryLink.hidden = sectionCount === 0;
-        categoryLink.querySelector("small").textContent = sectionCount;
-      }
-    });
-
-    status.textContent = query
-      ? `${visibleCount} ${visibleCount === 1 ? "exhibit" : "exhibits"} found`
-      : `${cards.length} exhibits`;
-    emptyMessage.hidden = visibleCount !== 0;
+    const direction = event.key === "ArrowUp" ? -1 : 1;
+    select((matchIndex + direction + matches.length) % matches.length, true);
   });
 }
