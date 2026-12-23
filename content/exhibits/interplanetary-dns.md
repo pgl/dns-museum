@@ -1,6 +1,6 @@
 ---
 title: Interplanetary DNS
-summary: In 2001, the designers of the Interplanetary Internet worked out how a message sent across Mars could end up on Earth, all because the name ended in .com.
+summary: In 2001, Vint Cerf and others considered using .sol as a top-level domain for the Solar System. One of the problems with this was mars.ibm.com.
 category: Other things
 tags: Mars, Interplanetary Internet, .sol, delay-tolerant networking, TIPTOP, DNSSEC
 image:
@@ -9,68 +9,85 @@ status: published
 updated: 2026-12-23T00:00:00Z
 ---
 
-Imagine IBM opens an office on Mars. What would it call the office's network?
+There's a bit in [Interplanetary Internet (IPN): Architectural Definition](https://datatracker.ietf.org/doc/html/draft-irtf-ipnrg-arch-00#section-3.1.1), an Internet-Draft from May 2001, where the authors explain how they ended up with `.com` meaning “.com ON EARTH”.
 
-In their [May 2001 design for the Interplanetary Internet](https://datatracker.ietf.org/doc/html/draft-irtf-ipnrg-arch-00#section-3.1.1), Vint Cerf and his co-authors invited readers to look at `zurich.ibm.com` and then imagine `mars.ibm.com`. The Mars office and its name were hypothetical.
+(The capitals are theirs.)
 
-The group had considered a new top-level domain for the Solar System, `.sol`. A gateway could look at the end of a name and send anything ending in `.mars.sol` towards Mars. What about all the names people already had? Under this scheme, the existing top-level domains would all belong to Earth.
+One of the ideas they'd had was to use the DNS to help route data around the Solar System. So, for example, if a domain ended in `.mars.sol`, you'd know to send anything destined for it in the general direction of Mars. They'd then have to account for all the existing top-level domains (TLDs), which they did by associating the whole lot with Earth.
 
-Now try sending a message to `mars.ibm.com` from elsewhere on Mars. The gateway sees `.com` and sends the message to Earth. To get to the office, the message has to come all the way back.
+Apparently this led to some discussion about sovereignty, but there was also a fairly practical problem with it. The authors suggest having a look at `zurich.ibm.com` and then considering `mars.ibm.com`.
 
-The authors rejected the idea at the design stage. They never deployed it as a DNS service. The [public DNS root](https://data.iana.org/TLD/tlds-alpha-by-domain.txt) has no delegation for `.sol`.
+Both are subdomains of `ibm.com`, and where IBM puts the bit of the domain that tells you where something is (if it bothers to do this at all) is entirely up to IBM. In fact, [RFC 1034](https://www.rfc-editor.org/rfc/rfc1034.html#section-3.2) specifically mentions that the DNS was designed so that the structure of the name space didn't have to correspond to the structure of the network.
 
-## Which bit of the name matters?
+So you could quite happily be on Mars, sending something to `mars.ibm.com`, and have it go via Earth.
 
-IBM can put Zurich and Mars next to each other in its part of the DNS tree. That tells you who administers the names. It tells you very little about how to get from one office to the other. In fact, [the DNS specification](https://www.rfc-editor.org/rfc/rfc1034.html#section-3.2) deliberately lets the boundaries of a network and the branches of the name tree differ.
+They dropped the idea. `mars.ibm.com` was an example in the draft, and `.sol` was never set up as part of this proposal. There's no delegation for it in the [public root zone](https://data.iana.org/TLD/tlds-alpha-by-domain.txt).
 
-The group's [alternative](https://datatracker.ietf.org/doc/html/draft-irtf-ipnrg-arch-00#section-3.1.2) paired an administrative name with a destination region. The authors used the website of the Internet Society's IPN Special Interest Group as their example.
+## earth.sol
+
+Having explained why they decided against using `.sol` as a TLD, the authors go on to give [the following example](https://datatracker.ietf.org/doc/html/draft-irtf-ipnrg-arch-00#section-3.1.2) for the Internet Society's IPN Special Interest Group website.
 
 `{ www.ipnsig.org, earth.sol }`
 
-The second part told gateways which region to aim for. Only within that region did anyone have to turn the first part into a useful address. Despite the dots, `earth.sol` didn't need a DNS entry. The region could just as well have been a number. IBM could keep its name and specify Mars separately.
+Although `earth.sol` looks very much like a domain name, it's actually the name of an IPN region (and could just as well have been a number). The first part is the administrative name. You'd need to know how to get data to the region, but only once it got there would you need to be able to resolve `www.ipnsig.org` to an address.
+
+Which also means IBM could carry on using `.com` wherever it liked.
 
 ![Illustrative message paths for mars.ibm.com. Tying .com to Earth sends the message from Mars via Earth and back. A separate Mars region allows local delivery.](/static/images/interplanetary-dns/naming-paths.svg)
 
-## A message can wait
+## A slight delay
 
-The same draft proposed [bundling up a request](https://datatracker.ietf.org/doc/html/draft-irtf-ipnrg-arch-00#section-3.1.3) so that a gateway could keep it until the next opportunity to transmit. A request for a file could include the login details, the file name, and where to send the result. You wouldn't want to wait for the next pass of an orbiter just to get a password prompt.
+There is of course the separate issue of where the nameservers for `ibm.com` are.
 
-This store-and-forward approach became part of delay-tolerant networking (DTN). The naming scheme evolved too. By 2007, the [DTN architecture](https://www.rfc-editor.org/rfc/rfc4838.html#section-3.3.1) used URIs to identify endpoints. They could reflect the layout of the network if that was useful, but they didn't have to.
+The IETF has a working group called Taking IP to Other Planets (TIPTOP), which puts the delay between Earth and Mars at [4 to 24 minutes each way](https://datatracker.ietf.org/doc/html/draft-ietf-tiptop-ip-architecture-03#section-1). Double that for a DNS query from Mars to Earth and the reply, and you get 8 to 48 minutes. That's assuming you have connectivity the whole time, the delay's the same in both directions, and the nameserver replies immediately.
 
-In 2008, engineers at the Jet Propulsion Laboratory [sent about 300 images](https://ntrs.nasa.gov/citations/20150008433) to the Deep Impact spacecraft. Over the course of the 27-day experiment, the spacecraft automatically forwarded them back to Earth. The experiment demonstrated bundle delivery. The interplanetary DNS scheme remained a proposal.
+With the usual resolver timeouts you could easily have sent several queries and given up before the first one got there.
 
-## How long does a lookup take?
+You can have quite a decent amount of bandwidth and still have to wait ages for a reply. In December 2023 NASA [sent a 15-second video of a cat called Taters](https://www.nasa.gov/directorates/stmd/tech-demo-missions-program/deep-space-optical-communications-dsoc/nasas-tech-demo-streams-first-video-from-deep-space-via-laser/) back to Earth from the Psyche spacecraft at 267 Mbps. The signal took 101 seconds to get here. They'd uploaded the video before launch.
 
-Even if the message stays on Mars, the sender might still have to ask Earth for the address.
+Then there's the availability of the link itself. In [one of the examples in the DNS draft](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-1) an orbiter is in range for 20 minutes every two hours. Depending on when you send the query, it may well have disappeared over the horizon by the time there's a reply for you.
 
-Take the [4 to 24 minutes each way](https://datatracker.ietf.org/doc/html/draft-ietf-tiptop-ip-architecture-03#section-1) used in the IETF's Earth-Mars example. Suppose a DNS resolver on Mars has to send one query to a server on Earth. Assume a continuous link, an immediate reply, and the same light travel time in both directions. Double the one-way time and you get **8 to 48 minutes** for the signals alone, before allowing for any queueing or processing.
+One of the examples in the 2001 draft is a [request for a file](https://datatracker.ietf.org/doc/html/draft-irtf-ipnrg-arch-00#section-3.1.3). You'd include your login details, which file you wanted, and where to send it, all in one go. The whole lot could then be stored as a ‘bundle’ and forwarded as and when there was a connection available.
 
-A faster link lets you send more in that time. In 2023, [NASA sent a 15-second video of a cat called Taters](https://www.nasa.gov/directorates/stmd/tech-demo-missions-program/deep-space-optical-communications-dsoc/nasas-tech-demo-streams-first-video-from-deep-space-via-laser/) from the Psyche spacecraft at 267 megabits per second. The clip was on board before launch. The laser signal still took 101 seconds to reach Earth.
+This store-and-forward mechanism became part of what's known as delay-tolerant networking (DTN). By 2007 the [DTN architecture](https://www.rfc-editor.org/rfc/rfc4838.html#section-3.3.1) used URIs to identify endpoints. The URIs could include routing information, but didn't have to.
 
-A resolver could time out and send the query again while the first copy was still on its way. If the relay orbiter had gone over the horizon, even a perfectly good reply might have to wait for the next pass. A local cache hit avoids the trip altogether.
+In 2008, over a period of 27 days, [JPL sent around 300 images](https://ntrs.nasa.gov/citations/20150008433) to the Deep Impact spacecraft, which automatically forwarded them back to Earth. This was an experiment with DTN. Neither this nor the cat video was a demonstration of interplanetary DNS.
 
-## What to pack for Mars
+## DNS in deep space
 
-The IETF's Taking IP to Other Planets (TIPTOP) working group favours keeping the existing Internet root and avoiding live DNS lookups across deep space. For a small network, its [architecture draft, section 8.1](https://datatracker.ietf.org/doc/html/draft-ietf-tiptop-ip-architecture-03#section-8.1), suggests that a local file such as `/etc/hosts` might do. There's a nice historical twist here. One reason for developing DNS was the trouble of [keeping everyone's copy of a hosts file up to date](https://www.rfc-editor.org/rfc/rfc1034.html#section-2.1).
+For a small number of hosts, one of the suggestions in [section 8.1 of the TIPTOP architecture draft](https://datatracker.ietf.org/doc/html/draft-ietf-tiptop-ip-architecture-03#section-8.1) is to use `/etc/hosts`. Which is quite nice considering that one of the reasons for coming up with the DNS in the first place was [the hassle involved in distributing copies of HOSTS.TXT](https://www.rfc-editor.org/rfc/rfc1034.html#section-2.1).
 
-Marc Blanchet and Wes Hardaker's [separate DNS proposal](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-3) looks at what to send ahead. On 23 December 2026, the latest versions were revision 03 of the working group's architecture and revision 04 of the individual DNS proposal. Both were active Internet-Drafts. Neither was an IETF standard.
+For DNS, the preference is to use the existing Internet root, but arrange things so that you can do the lookups locally. Marc Blanchet and Wes Hardaker go into quite a bit more detail on how you might do this in [Deployment and Use of the Domain Name System (DNS) in Deep Space](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-3).
 
-Suppose you know the names of all the instruments on a mission. You could look them up on Earth and load the answers into a resolver on Mars. If the camera's name is an alias, remember to pack the address of the machine it points to. A cache containing just the alias can tell you exactly what to look up next. With Earth out of reach, [that second lookup can fail](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-3.1).
+One option is to look up all the records you're going to need in advance and load them into a resolver's cache. You'd need to know which record types you were going to be asking for as well as the names. And if you have, for example, a CNAME or an SRV record, you also need to [follow up on the name it points to](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-3.1). Otherwise you can end up with a perfectly valid SRV record and a SERVFAIL when you try to look up the address of the server.
 
-An operator with access to the relevant DNS zones could send whole zones and then [send just the changes](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-4). A copy of the root zone gets you as far as the delegation for `.com`. A copy of `.com` still doesn't give you all the records in `ibm.com`. Back in 2001, Cerf and his colleagues worried that copying `.com` alone might use up all the time available to transmit.
+Another is to transfer the zones themselves (assuming you can get hold of them). With incremental zone transfers (IXFR) you can [just transfer the changes](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-4) once you've got the initial copy. Cerf et al. pointed out in 2001 that you could spend all the time you had available to communicate with another planet transferring the `.com` zone. And of course that still wouldn't get you the contents of `ibm.com`.
 
-## How long will it keep?
+## rover1.moon.example.net
 
-A record's time to live (TTL) tells a resolver how long it can normally reuse a cached answer. A longer TTL saves queries, but a change of address can take longer to reach users. [Some resolvers can serve stale answers](https://www.rfc-editor.org/rfc/rfc8767.html) when a refresh fails.
+There's a [worked example](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-9) in Blanchet and Hardaker's draft which includes an A record for `rover1.moon.example.net`. To be able to look this up and validate the answer using DNSSEC, they propose loading four zones on a nameserver on the Moon.
 
-A secondary name server keeping a copy of a zone has a different deadline. If it can't check for updates within the [zone's expiry interval](https://www.rfc-editor.org/rfc/rfc1034.html#section-4.3.5), it must stop serving that copy as authoritative.
+- `moon.example.net`
+- `example.net`
+- `net`
+- `.` (the root zone)
 
-DNSSEC adds a date to the problem. A resolver needs the signed records, the public keys, and the links back to a key it already trusts. [Each signature has a start and an end time](https://www.rfc-editor.org/rfc/rfc4035.html#section-5.3.1). If the only signature on the camera's address expires on Tuesday and the next contact is on Thursday, increasing the TTL won't get the camera through Wednesday.
+You get the whole of `moon.example.net`, a specially prepared version of `example.net` signed with the same keys as the one on Earth, and very small parts of the other two zones.
 
-The [DNS proposal](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-5) suggests sending fresh signatures early enough to allow for missed contacts. Even the key a resolver trusts at the root, its trust anchor, can change. [Automatic updates](https://www.rfc-editor.org/rfc/rfc5011.html#section-2.2) require the resolver to see the new key again after a waiting period. A mission that can't rely on those checks needs another way to deliver and independently verify the new key before the old one is retired.
+Their version of `.net`, for example, has exactly one delegation, for `example.net`. The glue records all point to the same nameserver on the Moon. The signed DS records for `example.net`, the DNSKEY records for `.net`, and so on are left intact, so you can follow the chain of trust back to the root. They've left out the NSEC or NSEC3 records though, so you can't validate a negative answer for some other domain in `.net`.
 
-Blanchet and Hardaker even [revisit the idea of a top-level domain for deep space](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-10). Its operator could set signature lifetimes to suit the gaps between contacts. They leave the question open. A quarter of a century on, the attraction of a new suffix is how long you can go without hearing from Earth.
+## Expiry dates
+
+Increasing the time to live (TTL) on a record means you can cache it for longer (including, unfortunately, after it's changed). Some resolvers will also [serve stale records](https://www.rfc-editor.org/rfc/rfc8767.html) if they can't refresh them. If you're running a secondary nameserver there's a separate [EXPIRE field in the SOA record](https://www.rfc-editor.org/rfc/rfc1034.html#section-4.3.5) which limits how long you can go without checking for updates before you have to stop serving the zone.
+
+The slightly awkward thing with DNSSEC is that even if the IP address of your rover never changes, [the signature on the A record expires](https://www.rfc-editor.org/rfc/rfc4035.html#section-5.3.1). As do the signatures on the various other records you used to validate it. So you need to get [fresh copies](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-5) there before the first of these expires, allowing for the odd missed connection.
+
+You also need to keep track of changes to the root trust anchor. The [automatic update mechanism](https://www.rfc-editor.org/rfc/rfc5011.html#section-2.2) involves seeing the new key again after a waiting period. If you can't reliably do this, you need to arrange to get the new key to the resolver and verify it independently before the old one is retired.
+
+The idea of a separate TLD for deep space does crop up again in [section 10](https://datatracker.ietf.org/doc/html/draft-many-tiptop-dns-04#section-10), this time because the operator could set the validity periods of its signatures to suit the gaps between connections. The authors don't make a recommendation either way.
+
+As of 23 December 2026, the latest versions of the two documents were `draft-ietf-tiptop-ip-architecture-03` (a working group draft) and `draft-many-tiptop-dns-04` (an individual submission). Both were active Internet-Drafts. Neither was an IETF standard.
 
 ## Elsewhere in the Museum
 
-Back on Earth, [amateur radio operators](/exhibits/dns-over-amateur-radio) have used radio links to keep DNS zones in sync. And if you just want to know roughly where a spacecraft is, there's a [LOC record for the International Space Station](/exhibits/iss-location).
+[DNS over amateur radio](/exhibits/dns-over-amateur-radio) includes an example of zone transfers over radio, and [ISS location](/exhibits/iss-location) describes using a LOC record to publish the approximate position of the International Space Station.
