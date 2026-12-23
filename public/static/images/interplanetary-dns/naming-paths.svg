@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="376" viewBox="0 0 600 376" role="img" aria-labelledby="title description">
+  <title id="title">Illustrative message routes for mars.ibm.com</title>
+  <desc id="description">Both sender and recipient are on Mars. With .com tied to Earth the message travels to Earth and back. A separate destination region lets it stay on Mars.</desc>
+  <defs>
+    <g id="mars">
+      <circle r="23" fill="#bd5c38"/>
+      <path d="M-21 -9Q-14 -7 -8 -11T7 -13L13 -8 3 -5 -5 -6 -11 -1 -23 0Z" fill="#e69a69"/>
+      <path d="M-20 11L-8 9 -3 4 7 6 13 3 22 5Q17 22 0 23Q-13 22 -20 11" fill="#8f422e"/>
+      <path d="M-11 -20Q0 -26 11 -20Q1 -17 -11 -20" fill="#f3dfc5"/>
+      <circle r="23" fill="none" stroke="#813e2a"/>
+    </g>
+    <g id="earth">
+      <circle r="23" fill="#347899"/>
+      <path d="M-22 -6L-14 -13 -3 -12 1 -6 -3 -1 -1 4 -8 6 -14 2 -22 1ZM3 -20L13 -18 20 -10 15 -7 8 -8 4 -4 0 -12ZM11 3L18 6 15 13 7 18 2 13 3 5Z" fill="#aed1ad"/>
+      <path d="M-17 11Q-6 7 6 11M-8 -16Q1 -13 8 -16" fill="none" stroke="#fcfcf8" stroke-width="2.5" stroke-linecap="round"/>
+      <circle r="23" fill="none" stroke="#1b5778"/>
+    </g>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L10 5 0 10Z" fill="#202e34"/>
+    </marker>
+  </defs>
+
+  <rect width="600" height="376" fill="#fcfcf8"/>
+  <path d="M0 0H600V56H0Z" fill="#e3edf0"/>
+  <path d="M300 56V376" stroke="#b5c9cd" stroke-width="2"/>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#202e34">
+    <g text-anchor="middle">
+      <text x="300" y="36">Illustrative routes for <tspan font-family="monospace" font-weight="bold">mars.ibm.com</tspan></text>
+      <g font-weight="bold">
+        <text x="150" y="96">.com implies Earth</text>
+        <text x="450" y="96">Region set to Mars</text>
+      </g>
+    </g>
+    <g id="endpoints">
+      <use href="#mars" x="55" y="148"/>
+      <text x="96" y="156">Mars sender</text>
+      <use href="#mars" x="55" y="323"/>
+      <text x="96" y="331">Mars recipient</text>
+    </g>
+    <use href="#endpoints" x="300"/>
+    <use href="#earth" x="55" y="235"/>
+    <text x="96" y="243" fill="#1b5778">Earth relay</text>
+    <text x="396" y="243" fill="#81543f">Local delivery</text>
+    <g stroke="#202e34" stroke-width="3" marker-end="url(#arrow)">
+      <path d="M55 177V205"/>
+      <path d="M55 264V293"/>
+      <path d="M355 177V293"/>
+    </g>
+  </g>
+</svg>
