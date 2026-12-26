@@ -210,18 +210,20 @@ def render_inline(source: str, body_responsive: dict[str, tuple[str, int, int]] 
 
 def render_markdown(markdown: str, body_responsive: dict[str, tuple[str, int, int]] | None = None) -> str:
     output: list[str] = []
-    in_code = in_list = False
-    for raw in markdown.splitlines():
+    in_list = False
+    lines = iter(markdown.splitlines())
+    for raw in lines:
         line = raw.strip()
         if line.startswith("```"):
             if in_list:
                 output.append("</ul>")
                 in_list = False
-            output.append("</code></pre>" if in_code else "<pre><code>")
-            in_code = not in_code
-            continue
-        if in_code:
-            output.append(esc(raw) + "\n")
+            code = []
+            for code_line in lines:
+                if code_line.strip().startswith("```"):
+                    break
+                code.append(esc(code_line))
+            output.append("<pre><code>" + "\n".join(code) + "</code></pre>")
             continue
         if not line:
             if in_list:
@@ -247,8 +249,6 @@ def render_markdown(markdown: str, body_responsive: dict[str, tuple[str, int, in
             output.append(f"<p>{render_inline(line, body_responsive)}</p>")
     if in_list:
         output.append("</ul>")
-    if in_code:
-        output.append("</code></pre>")
     return "\n".join(output)
 
 

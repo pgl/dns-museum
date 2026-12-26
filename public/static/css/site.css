@@ -310,8 +310,8 @@ a:hover { color: #164a67; }
 }
 .txt-lookup { margin-top: 1.75rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .txt-lookup summary { cursor: pointer; font-weight: 650; }
-.txt-lookup pre, .txt-guide pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.txt-guide pre code { padding: 0; border: 0; background: transparent; color: inherit; }
+.txt-lookup pre, .prose pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.prose pre code { padding: 0; border: 0; background: transparent; color: inherit; }
 .txt-guide .dns-answer { background: #e4ede8; color: #123d3b; }
 .command-block { display: flex; align-items: flex-start; gap: .75rem; margin-block: 1em; padding: .85rem 1rem; border-radius: .35rem; background: #10243b; color: #e9f2fb; }
 .command-block pre { flex: 1; min-width: 0; margin: 0; padding: 0; background: transparent; color: inherit; }
@@ -338,4 +338,5 @@ a:hover { color: #164a67; }
 @media (max-width: 360px) {
   .wordmark span:first-of-type { display: none; }
   .wordmark { font-size: 1.1rem; }
+  .journal-exhibit .prose pre { padding-inline: .5rem; }
 }
