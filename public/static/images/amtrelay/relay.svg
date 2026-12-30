@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="580" viewBox="0 0 640 580" role="img" aria-labelledby="title desc">
+  <title id="title">An AMTRELAY answer, byte by byte</title>
+  <desc id="desc">Read the numbers in the left column as hexadecimal. The high bit of 03 is zero, so the gateway must still do AMT discovery. Each length byte counts the bytes in the next label.</desc>
+  <rect width="640" height="580" fill="#fcfcf8"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e">
+    <text x="28" y="47" font-size="28" font-weight="bold">An AMTRELAY answer, byte by byte</text>
+    <rect x="20" y="70" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="108" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">10</text><text x="605" y="108" font-size="23" text-anchor="end">Precedence 16</text>
+    <rect x="20" y="130" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="168" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">03</text><text x="605" y="168" font-size="23" text-anchor="end">Discovery required · type 3</text>
+    <rect x="20" y="190" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="228" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">04 72 34 76 34</text><text x="605" y="228" font-size="23" text-anchor="end" font-family="Menlo, Consolas, monospace" font-weight="bold">r4v4</text>
+    <rect x="20" y="250" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="288" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">03 61 6D 74</text><text x="605" y="288" font-size="23" text-anchor="end" font-family="Menlo, Consolas, monospace" font-weight="bold">amt</text>
+    <rect x="20" y="310" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="348" font-size="21" font-family="Menlo, Consolas, monospace" fill="#075f56">06 61 6B 61 64 6E 73</text><text x="605" y="348" font-size="23" text-anchor="end" font-family="Menlo, Consolas, monospace" font-weight="bold">akadns</text>
+    <rect x="20" y="370" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="408" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">03 6E 65 74</text><text x="605" y="408" font-size="23" text-anchor="end" font-family="Menlo, Consolas, monospace" font-weight="bold">net</text>
+    <rect x="20" y="430" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="468" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">00</text><text x="605" y="468" font-size="23" text-anchor="end">End of name</text>
+    <rect x="20" y="500" width="600" height="58" fill="#f2e7d8"/>
+    <text x="320" y="538" font-size="25" text-anchor="middle" font-weight="bold">r4v4.amt.akadns.net.</text>
+  </g>
+</svg>

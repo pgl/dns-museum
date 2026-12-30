@@ -4,7 +4,7 @@ The public site is static. It needs Python 3 to build and a static web server to
 
 ## Edit content
 
-Each exhibit is a Markdown file in `content/exhibits`. Its filename is its permanent URL: `html-over-dns.md` is served at `/exhibits/html-over-dns`. Keep the existing front matter fields. Set `status: draft` to exclude an exhibit from the public build, search index, and sitemap.
+Each exhibit is a Markdown file in `content/exhibits`. Its filename determines its permanent URL. For example, `html-over-dns.md` is served at `/exhibits/html-over-dns`. Keep the existing front matter fields. Only exhibits with `status: published` appear on the site, in search, in the RSS feed, and in the sitemap.
 
 Original uploaded images are kept in `content/uploads`. A build copies only images referenced by published exhibits, plus their existing thumbnails. Where available, a 480-pixel WebP and a display-sized WebP in `content/uploads/thumbnails` are served responsively; the original remains available at full size. Body-image WebP display versions use a hash of the original file in their names, so a changed original cannot use a stale derivative. Keep image sources and attribution in the exhibit.
 
@@ -20,7 +20,9 @@ The generated directory contains HTML, the search index, sitemap, and required a
 
 The builder selects six published exhibits with previews for the current UTC date. It advances six places each day through a stable order. All visitors receive the same static HTML, including visitors who disable JavaScript. Rebuild the full site when exhibits or previews change.
 
-The homepage and collection count all published exhibits, including those without a preview. The search results also include site pages, so use only exhibit URLs when checking the total. Run `python3 -B -m unittest discover -s scripts` before deployment. Caddy asks browsers to revalidate pages, search indexes, and the sitemap on each request so they pick up the latest build.
+The homepage and collection count all published exhibits, including those without a preview. Each has one entry in `search-index.json` and one item in `rss.xml`. The feed uses the exhibit's `updated` date, newest first. Entries without a valid date appear last and omit `pubDate`.
+
+Quick search (`museum-search.json`) and `sitemap.xml` also include site and category pages. Count only paths beginning with `/exhibits/` when comparing totals. Run `python3 -B -m unittest discover -s scripts` before deployment. Caddy asks browsers to revalidate pages, search indexes, the feed, and the sitemap on each request so they pick up the latest build.
 
 ## Preview locally
 

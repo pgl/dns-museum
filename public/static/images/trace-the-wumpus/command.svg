@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="590" viewBox="0 0 640 590" role="img" aria-labelledby="title desc">
+  <title id="title">How Trace the Wumpus used DNS and traceroute</title>
+  <desc id="desc">A forward DNS name selects a game command. Traceroute sends probes to the command target. IPv6 hop addresses have preregistered PTR names that display the game state and available choices.</desc>
+  <rect width="640" height="590" fill="#fcfcf8"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e">
+    <g stroke="#b7c9ce" stroke-width="2">
+      <rect x="30" y="28" width="580" height="100" rx="8" fill="#f1f5f6"/>
+      <rect x="30" y="164" width="580" height="102" rx="8" fill="#e1f1eb"/>
+      <rect x="30" y="302" width="580" height="116" rx="8" fill="#f1f5f6"/>
+      <rect x="30" y="454" width="580" height="108" rx="8" fill="#e1f1eb"/>
+    </g>
+    <g font-size="25" font-weight="bold">
+      <text x="52" y="65">1. Leave room 16 · RIPE 89 demonstration</text>
+      <text x="52" y="202">2. Run an IPv6 traceroute</text>
+      <text x="52" y="340">3. Read the reverse-DNS names</text>
+      <text x="52" y="493">4. See the game state</text>
+    </g>
+    <g font-size="22" fill="#455f69">
+      <text x="52" y="101">The player chooses move.20.wumpus.quest</text>
+      <text x="52" y="239">The destination address is 2a06:2905::10:10:24</text>
+      <text x="52" y="378">The replies select PTR records for the new room</text>
+      <text x="52" y="529">Room 20 has exits to rooms 13, 16, and 19</text>
+    </g>
+    <g fill="none" stroke="#075f56" stroke-width="4" stroke-linejoin="round">
+      <path d="M320 128V153m-11-12 11 12 11-12"/>
+      <path d="M320 266V291m-11-12 11 12 11-12"/>
+      <path d="M320 418V443m-11-12 11 12 11-12"/>
+    </g>
+  </g>
+</svg>

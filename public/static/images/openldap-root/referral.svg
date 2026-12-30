@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="512" viewBox="0 0 640 512" role="img" aria-labelledby="title desc">
+  <title id="title">OpenLDAP’s root service in 2000</title>
+  <desc id="desc">The six exchanges in the historical OpenLDAP FAQ. At step 4, the root server uses DNS to generate the referral.</desc>
+  <rect width="640" height="512" fill="#fcfcf8"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e">
+    <text x="28" y="47" font-size="28" font-weight="bold">OpenLDAP’s root service in 2000</text>
+    <rect x="20" y="70" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="108" font-size="21" font-weight="bold">1   Client to local server</text><text x="605" y="108" font-size="23" text-anchor="end">dc=example,dc=net</text>
+    <rect x="20" y="130" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="168" font-size="21" font-weight="bold">2   Local server to client</text><text x="605" y="168" font-size="23" text-anchor="end">Try root.openldap.org</text>
+    <rect x="20" y="190" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="228" font-size="23" font-weight="bold">3   Client to root</text><text x="605" y="228" font-size="23" text-anchor="end">dc=example,dc=net</text>
+    <rect x="20" y="250" width="600" height="58" fill="#e1ebee"/>
+    <text x="320" y="288" font-size="23" text-anchor="middle" font-weight="bold">SRV lookup for _ldap._tcp.example.net.</text>
+    <rect x="20" y="310" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="348" font-size="23" font-weight="bold">4   Root to client</text><text x="605" y="348" font-size="23" text-anchor="end">Try ldap.example.net</text>
+    <rect x="20" y="370" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="408" font-size="21" font-weight="bold">5   Client to directory</text><text x="605" y="408" font-size="23" text-anchor="end">dc=example,dc=net</text>
+    <rect x="20" y="430" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="468" font-size="21" font-weight="bold">6   Directory to client</text><text x="605" y="468" font-size="23" text-anchor="end">Search results</text>
+  </g>
+</svg>

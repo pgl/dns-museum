@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="580" viewBox="0 0 640 580" role="img" aria-labelledby="title desc">
+  <title id="title">Which RADIUS server should I ask?</title>
+  <desc id="desc">The realm of an anonymous outer identity is used for a NAPTR lookup. The service selects the SRV lookup. The peer must still pass certificate checks.</desc>
+  <rect width="640" height="580" fill="#fcfcf8"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e">
+    <text x="28" y="47" font-size="28" font-weight="bold">Which RADIUS server should I ask?</text>
+    <rect x="20" y="70" width="600" height="58" fill="#e1f1eb"/>
+    <text x="320" y="108" font-size="23" text-anchor="middle" font-family="Menlo, Consolas, monospace" fill="#075f56">anonymous@uni-stuttgart.de</text>
+    <rect x="20" y="130" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="168" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">NAPTR lookup</text><text x="605" y="168" font-size="23" text-anchor="end">uni-stuttgart.de</text>
+    <rect x="20" y="190" width="600" height="58" fill="#e1ebee"/>
+    <text x="320" y="228" font-size="23" text-anchor="middle" font-weight="bold">For eduroam</text>
+    <rect x="20" y="250" width="600" height="58" fill="#e1f1eb"/>
+    <text x="320" y="288" font-size="23" text-anchor="middle" font-family="Menlo, Consolas, monospace" fill="#075f56">_radsec._tcp.eduroam.de.</text>
+    <rect x="20" y="310" width="600" height="58" fill="#e1ebee"/>
+    <text x="320" y="348" font-size="23" text-anchor="middle" font-weight="bold">For OpenRoaming</text>
+    <rect x="20" y="370" width="600" height="58" fill="#e1f1eb"/>
+    <text x="320" y="408" font-size="23" text-anchor="middle" font-family="Menlo, Consolas, monospace" fill="#075f56">_radsec._tcp.openroaming.eduroam.org.</text>
+    <rect x="20" y="430" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="468" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">SRV answer</text><text x="605" y="468" font-size="23" text-anchor="end">Host and port 2083</text>
+    <rect x="20" y="500" width="600" height="58" fill="#f2e7d8"/>
+    <text x="320" y="538" font-size="25" text-anchor="middle" font-weight="bold">Check the peer’s certificate during TLS</text>
+  </g>
+</svg>

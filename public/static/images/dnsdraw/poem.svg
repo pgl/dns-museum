@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+  <title id="title">One poem in an IPv6 address</title>
+  <desc id="desc">The 48-bit prefix, 72-bit poem identifier, and 8-bit length make up the destination. ICMPv6 replies substitute a position for the last byte. PTR records give the corresponding text.</desc>
+  <rect width="640" height="640" fill="#fcfcf8"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e">
+    <text x="28" y="47" font-size="28" font-weight="bold">One poem in an IPv6 address</text>
+    <rect x="20" y="70" width="600" height="58" fill="#e1ebee"/>
+    <text x="320" y="108" font-size="23" text-anchor="middle" font-weight="bold">AAAA lookup by title or hash</text>
+    <rect x="20" y="130" width="600" height="58" fill="#e1f1eb"/>
+    <text x="320" y="168" font-size="23" text-anchor="middle" font-family="Menlo, Consolas, monospace" fill="#075f56">2a0e:b107:b7f:1306:b565:b8e9:5c16:2a3d</text>
+    <rect x="20" y="190" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="228" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">2a0e:b107:b7f</text><text x="605" y="228" font-size="23" text-anchor="end">48-bit network prefix</text>
+    <rect x="20" y="250" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="288" font-size="21" font-family="Menlo, Consolas, monospace" fill="#075f56">1306:b565:b8e9:5c16:2a</text><text x="605" y="288" font-size="23" text-anchor="end">72-bit poem identifier</text>
+    <rect x="20" y="310" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="348" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">3d</text><text x="605" y="348" font-size="23" text-anchor="end">Length plus two, in hex</text>
+    <rect x="20" y="370" width="600" height="58" fill="#e1ebee"/>
+    <text x="320" y="408" font-size="23" text-anchor="middle" font-weight="bold">ICMPv6 replies · last byte</text>
+    <rect x="20" y="430" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="468" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">00</text><text x="605" y="468" font-size="23" text-anchor="end">Title and author</text>
+    <rect x="20" y="490" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="528" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">01</text><text x="605" y="528" font-size="23" text-anchor="end">First pair of lines</text>
+    <rect x="20" y="560" width="600" height="58" fill="#f2e7d8"/>
+    <text x="320" y="598" font-size="25" text-anchor="middle" font-weight="bold">PTR lookup, then IDNA decoding</text>
+  </g>
+</svg>
