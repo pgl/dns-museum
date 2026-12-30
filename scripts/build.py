@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from datetime import date, datetime, timezone
@@ -20,6 +21,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PRODUCTION_EXHIBITS = Path("/var/www/dns.museum/content/exhibits")
 DEFAULT_DESCRIPTION = "The DNS Museum is a field guide to unusual uses of the Domain Name System."
 TXT_SUMMARY = "List all exhibits with a DNS zone transfer (AXFR). Use dig or nslookup to read TXT summaries and find exhibit links in URI records."
 COLLECTION_SUMMARY = "Browse all DNS Museum exhibits in alphabetical order."
@@ -648,7 +650,9 @@ def main() -> int:
     parser.add_argument("--content-dir", type=Path, help="directory containing exhibit Markdown files; defaults to ROOT/content/exhibits")
     parser.add_argument("--uploads-dir", type=Path, help="directory containing uploads; defaults to the content directory's sibling uploads directory")
     parser.add_argument("--output-dir", type=Path, help="static web root; defaults to ROOT/dist")
-    parser.add_argument("--home-only", action="store_true", help="refresh index.html in an existing static web root")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--home-only", action="store_true", help="refresh index.html in an existing static web root")
+    mode.add_argument("--check-dns", action="store_true", help="verify exhibit DNS before releasing the build (automatic for production content)")
     args = parser.parse_args()
     root = args.root.resolve()
     content_dir = (args.content_dir or (root / "content/exhibits")).resolve()
@@ -674,6 +678,10 @@ def main() -> int:
         with tempfile.TemporaryDirectory(prefix=".dns-museum-build-", dir=output.parent) as temporary:
             staged = Path(temporary) / "site"
             count = build(content_dir, staged, uploads_dir, assets, source_public)
+            if args.check_dns or content_dir == PRODUCTION_EXHIBITS.resolve():
+                check = subprocess.run([sys.executable, "-I", ROOT / "scripts/check_exhibit_dns.py", staged])
+                if check.returncode:
+                    raise ValueError("Exhibit DNS verification failed. Fix the mismatch or transfer error and rebuild.")
             os.replace(staged, output)
     except (OSError, ValueError) as error:
         print(f"Static build failed: {error}", file=sys.stderr)
