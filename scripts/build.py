@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from datetime import date, datetime, timezone
+from email.utils import format_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
@@ -156,6 +157,8 @@ def parse_entry(path: Path) -> dict[str, object]:
         key, value = key.strip(), value.strip()
         if key == "tags":
             entry["tags"] = [tag.strip() for tag in value.split(",") if tag.strip()]
+        elif key == "slug" and value != path.stem:
+            raise ValueError(f"Slug {value!r} in {path.name} must match the filename.")
         elif key in entry:
             entry[key] = value
     if not entry["title"]:
@@ -297,9 +300,48 @@ def layout(title: str, content: str, description: str, assets: Path, page_url: s
     favicon_version = asset_version(assets / "images/favicon.svg")
     home_current = ' aria-current="page"' if page_url == "/" else ''
     navigation = ''.join(nav_link(url, label) for url, label in (("/collection/", "Collection"), ("/categories/", "Categories"), ("/txt/", "TXT records"), ("/about/", "About")))
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="{esc(description)}"><title>{esc(title)}</title><link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg?v={favicon_version}"><link rel="stylesheet" href="/static/css/site.css?v={css_version}"></head><body>
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="{esc(description)}"><title>{esc(title)}</title><link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg?v={favicon_version}"><link rel="stylesheet" href="/static/css/site.css?v={css_version}"><link rel="alternate" type="application/rss+xml" title="DNS Museum exhibits" href="/rss.xml"></head><body>
 <a class="skip-link" href="#content">Skip to content</a><header class="site-header"><a class="wordmark" href="/"{home_current}><img class="museum-logo" src="/static/images/museum-logo.svg?v={logo_version}" alt="" width="44" height="44"><span>The</span><strong>DNS</strong><span>Museum</span></a><nav class="site-nav" aria-label="Main navigation">{navigation}<button type="button" class="quick-search-trigger" data-search-open aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"><span class="search-icon" aria-hidden="true"></span>Search <kbd>⌘ K</kbd></button></nav></header><main id="content">{content}</main>
-<dialog class="quick-search" data-quick-search aria-labelledby="quick-search-title"><div class="quick-search-heading"><h2 id="quick-search-title">Search the museum</h2><button type="button" data-search-close aria-label="Close search">×</button></div><label for="quick-search-input">Search exhibits and pages</label><input id="quick-search-input" type="search" placeholder="Search titles, topics, and text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-search-results" aria-describedby="quick-search-help"><small id="quick-search-help">Use Tab or the arrow keys to choose a result, then press Enter.</small><p class="quick-search-status" role="status" aria-live="polite"></p><ul id="quick-search-results" class="quick-search-results" role="listbox"></ul></dialog><footer><p>A field guide to unusual uses of DNS. Original content by Peter Lowe is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; third-party material is excluded. <span class="footer-separator" aria-hidden="true">•</span> <a href="/about/">About</a> <span class="footer-separator" aria-hidden="true">•</span> <a href="https://github.com/pgl/dns-museum">GitHub</a></p></footer><script src="/static/js/museum.js?v={js_version}" defer></script></body></html>'''
+<dialog class="quick-search" data-quick-search aria-labelledby="quick-search-title"><div class="quick-search-heading"><h2 id="quick-search-title">Search the museum</h2><button type="button" data-search-close aria-label="Close search">×</button></div><label for="quick-search-input">Search exhibits and pages</label><input id="quick-search-input" type="search" placeholder="Search titles, topics, and text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quick-search-results" aria-describedby="quick-search-help"><small id="quick-search-help">Use Tab or the arrow keys to choose a result, then press Enter.</small><p class="quick-search-status" role="status" aria-live="polite"></p><ul id="quick-search-results" class="quick-search-results" role="listbox"></ul></dialog><footer><p>A field guide to unusual uses of DNS. Original content by Peter Lowe is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; third-party material is excluded. <span class="footer-separator" aria-hidden="true">•</span> <a href="/about/">About</a> <span class="footer-separator" aria-hidden="true">•</span> <a href="/rss.xml">RSS</a> <span class="footer-separator" aria-hidden="true">•</span> <a href="https://github.com/pgl/dns-museum">GitHub</a></p></footer><script src="/static/js/museum.js?v={js_version}" defer></script></body></html>'''
+
+
+def render_rss(entries: list[dict[str, object]]) -> str:
+    """Use each exhibit's editorial update time. Leave undated items at the end."""
+    dated: list[tuple[datetime | None, dict[str, object]]] = []
+    for entry in entries:
+        published: datetime | None = None
+        raw_date = str(entry.get("updated", "")).strip()
+        if raw_date:
+            try:
+                published = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
+                if published.tzinfo is None:
+                    published = published.replace(tzinfo=timezone.utc)
+                published = published.astimezone(timezone.utc)
+            except ValueError:
+                published = None
+        dated.append((published, entry))
+    # Stable sorting preserves the collection's title order for equal dates.
+    earliest = datetime.min.replace(tzinfo=timezone.utc)
+    dated.sort(key=lambda pair: pair[0] or earliest, reverse=True)
+
+    items = []
+    for published, entry in dated:
+        url = f'https://dns.museum{exhibit_url(entry)}'
+        pub_date = f'<pubDate>{format_datetime(published, usegmt=True)}</pubDate>' if published else ""
+        items.append(
+            "<item>"
+            f'<title>{xml_escape(str(entry["title"]))}</title>'
+            f'<link>{xml_escape(url)}</link>'
+            f'<description>{xml_escape(str(entry["summary"]))}</description>'
+            f'<guid isPermaLink="true">{xml_escape(url)}</guid>'
+            f"{pub_date}</item>"
+        )
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<rss version="2.0"><channel>'
+            '<title>DNS Museum exhibits</title>'
+            '<link>https://dns.museum/</link>'
+            f'<description>{xml_escape(DEFAULT_DESCRIPTION)}</description>'
+            + "".join(items) + "</channel></rss>\n")
 
 
 def exhibit_count(count: int) -> str:
@@ -600,7 +642,10 @@ def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, sour
     search_index = []
     for url, title, description, content in site_pages:
         browser_title = title if url == "/" else f"{title} · DNS Museum"
-        pages[f'{url.lstrip("/")}index.html'] = layout(browser_title, content, description, assets, url)
+        destination = f'{url.lstrip("/")}index.html'
+        if destination in pages:
+            raise ValueError(f"Duplicate page URL {url}. Check the category names.")
+        pages[destination] = layout(browser_title, content, description, assets, url)
         search_title = "TXT records" if url == "/txt/" else title
         aliases = {"/": "home", "/txt/": title}.get(url, "")
         search_index.append({"url": url, "title": search_title, "summary": description, "text": aliases})
@@ -623,6 +668,7 @@ def build(content_dir: Path, output: Path, uploads_dir: Path, assets: Path, sour
     pages["museum-search.json"] = json.dumps(search_index, ensure_ascii=False, separators=(",", ":")) + "\n"
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>https://dns.museum{xml_escape(item["url"])}</loc></url>' for item in search_index) + '</urlset>\n'
     pages["sitemap.xml"] = sitemap
+    pages["rss.xml"] = render_rss(entries)
 
     output.mkdir(parents=True, exist_ok=True)
     if not assets.is_dir():

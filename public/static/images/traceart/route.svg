@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="590" viewBox="0 0 640 590" role="img" aria-labelledby="title desc">
+  <title id="title">How TraceArt put text into a traceroute</title>
+  <desc id="desc">A person submitted text. TraceArt assigned IPv6 addresses and provisioned reverse DNS names for the lines. A hop emulator returned hop-like responses, and traceroute displayed the names.</desc>
+  <rect width="640" height="590" fill="#fcfcf8"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e">
+    <g stroke="#b7c9ce" stroke-width="2">
+      <rect x="30" y="28" width="580" height="104" rx="8" fill="#f1f5f6"/>
+      <rect x="30" y="169" width="580" height="127" rx="8" fill="#e1f1eb"/>
+      <rect x="30" y="333" width="580" height="100" rx="8" fill="#f1f5f6"/>
+      <rect x="30" y="470" width="580" height="92" rx="8" fill="#e1f1eb"/>
+    </g>
+    <g font-size="25" font-weight="bold">
+      <text x="52" y="63">1. Two lines of text · illustrated example</text>
+      <text x="52" y="205">2. TraceArt allocates IPv6 addresses</text>
+      <text x="52" y="369">3. One machine answers for both hops</text>
+      <text x="52" y="506">4. Traceroute looks up both PTR names</text>
+    </g>
+    <g font-size="22" fill="#455f69">
+      <text x="52" y="101">“Mind the gap” followed by “Next stop DNS”</text>
+      <text x="52" y="243">2001:db8::1   →   mind.the.gap.</text>
+      <text x="52" y="278">2001:db8::2   →   next.stop.dns.</text>
+      <text x="52" y="406">Each reply comes from a different address</text>
+      <text x="52" y="543">The names appear on successive lines</text>
+    </g>
+    <g fill="none" stroke="#075f56" stroke-width="4" stroke-linejoin="round">
+      <path d="M320 132V158m-11-12 11 12 11-12"/>
+      <path d="M320 296V322m-11-12 11 12 11-12"/>
+      <path d="M320 433V459m-11-12 11 12 11-12"/>
+    </g>
+  </g>
+</svg>

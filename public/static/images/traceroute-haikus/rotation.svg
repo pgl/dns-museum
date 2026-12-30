@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="500" viewBox="0 0 640 500" role="img" aria-labelledby="title desc">
+  <title id="title">Traceroute Haikus and rotating reverse DNS</title>
+  <desc id="desc">A request reaches a Raspberry Pi that creates four synthetic traceroute hops. Reverse DNS names from the four addresses provide three poem lines and an author credit. The historic lookup hostname rotated to another address set each minute.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#29485b"/></marker>
+    <style>
+      text { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #183143; }
+      .head { font-size: 24px; font-weight: 700; }
+      .label { font-size: 21px; font-weight: 650; }
+      .small { font-size: 21px; fill: #456071; }
+      .box { fill: #fff; stroke: #8da7b4; stroke-width: 2; rx: 12; }
+      .soft { fill: #edf5f7; stroke: #6f98a8; stroke-width: 2; rx: 12; }
+      .gold { fill: #f7f2e7; stroke: #c5a45a; stroke-width: 2; rx: 12; }
+      .line { fill: none; stroke: #29485b; stroke-width: 3; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="640" height="500" rx="18" fill="#f8fbfc"/>
+  <text x="28" y="42" class="head">Four hops, one changing address set</text>
+
+  <rect x="28" y="68" width="584" height="74" class="box"/>
+  <text x="48" y="99" class="label">Traceroute request</text>
+  <text x="48" y="128" class="small">A low hop limit is increased one step at a time</text>
+
+  <path d="M320 142V166" class="line"/>
+  <rect x="28" y="176" width="584" height="146" class="soft"/>
+  <text x="48" y="208" class="label">Raspberry Pi with a TUN adapter</text>
+  <text x="48" y="239" class="small">Four simulated hops</text>
+  <rect x="48" y="257" width="124" height="46" class="box"/><text x="62" y="287" class="label">Hop 1</text>
+  <rect x="191" y="257" width="124" height="46" class="box"/><text x="205" y="287" class="label">Hop 2</text>
+  <rect x="334" y="257" width="124" height="46" class="box"/><text x="348" y="287" class="label">Hop 3</text>
+  <rect x="477" y="257" width="115" height="46" class="gold"/><text x="488" y="287" class="label">Credit</text>
+
+  <path d="M320 322V344" class="line"/>
+  <rect x="28" y="354" width="584" height="68" class="box"/>
+  <text x="48" y="384" class="label">Traceroute looks up each address in reverse</text>
+  <text x="48" y="411" class="small">Three lines, then the poet's name</text>
+
+  <path d="M320 422V442" class="line"/>
+  <rect x="28" y="450" width="584" height="38" class="gold"/>
+  <text x="48" y="477" class="label">The destination address changed once a minute</text>
+</svg>

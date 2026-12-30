@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="572" viewBox="0 0 640 572" role="img" aria-labelledby="title desc">
+  <title id="title">Two routes to Fedora’s KDC</title>
+  <desc id="desc">The URI specifies the transport and path. The SRV record gives the port on a host. The lookup order is independent of the two priorities.</desc>
+  <rect width="640" height="572" fill="#fcfcf8"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e">
+    <text x="28" y="47" font-size="28" font-weight="bold">Two routes to Fedora’s KDC</text>
+    <rect x="20" y="70" width="600" height="58" fill="#e1ebee"/>
+    <text x="35" y="108" font-size="23" font-weight="bold">URI · 10 1</text><text x="605" y="108" font-size="23" text-anchor="end">Priority 10, weight 1</text>
+    <rect x="20" y="130" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="168" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">krb5srv</text><text x="605" y="168" font-size="23" text-anchor="end">Kerberos service</text>
+    <rect x="20" y="190" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="228" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">m</text><text x="605" y="228" font-size="23" text-anchor="end">Primary server</text>
+    <rect x="20" y="250" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="288" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">kkdcp</text><text x="605" y="288" font-size="23" text-anchor="end">HTTPS proxy</text>
+    <rect x="20" y="310" width="600" height="58" fill="#e1f1eb"/>
+    <text x="320" y="348" font-size="23" text-anchor="middle" font-family="Menlo, Consolas, monospace" fill="#075f56">https://id.fedoraproject.org/KdcProxy/</text>
+    <rect x="20" y="370" width="600" height="58" fill="#e1ebee"/>
+    <text x="35" y="408" font-size="23" font-weight="bold">SRV · 20 1</text><text x="605" y="408" font-size="23" text-anchor="end">Priority 20, weight 1</text>
+    <rect x="20" y="430" width="600" height="58" fill="#f8f9f6"/>
+    <text x="35" y="468" font-size="23" font-family="Menlo, Consolas, monospace" fill="#075f56">1088</text><text x="605" y="468" font-size="23" text-anchor="end">TCP port</text>
+    <rect x="20" y="490" width="600" height="58" fill="#f0f4f3"/>
+    <text x="35" y="528" font-size="21" font-family="Menlo, Consolas, monospace" fill="#075f56">id.fedoraproject.org.</text><text x="605" y="528" font-size="23" text-anchor="end">Target host</text>
+  </g>
+</svg>
