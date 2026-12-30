@@ -36,7 +36,31 @@ Open `http://127.0.0.1:8081`. The preview listens on the loopback interface and 
 
 Review and commit changes, then push the deployed commit to GitHub. Build from the reviewed commit and the current editorial content. Confirm that all published exhibits and referenced uploads are present. Back up editorial content before any change to it.
 
+### Check the exhibit DNS records before switching sites
+
+On escher, run the full build from the reviewed checkout. Use a fresh output directory for each release. The build needs `dig` and TCP port 53 access to both authoritative nameservers.
+
+```sh
+cd /var/www/dns.museum/source
+python3 -I scripts/build.py --check-dns --content-dir ../content/exhibits --uploads-dir ../content/uploads --output-dir "../site-$(git rev-parse --short HEAD)"
+```
+
+Full builds that use `/var/www/dns.museum/content/exhibits` always run the check, even if you omit `--check-dns`. Use the flag to check a build elsewhere. Local previews and the daily `--home-only` refresh work offline by default.
+
+The check compares the staged exhibit pages and `search-index.json` with the public `exhibit.dns.museum` zone on both ns1.domainintelligence.uk and ns2.domainintelligence.uk. Each published exhibit needs an explicit A record matching the wildcard, a TXT record matching its summary, and a URI record with priority 10, weight 1, and its canonical HTTPS URL. The two servers must agree on the wildcard address. The check ignores zone administration records and the delegated certificate challenge.
+
+Update DNS for additions, removals, renames, and summary changes before the final build. Wait for both servers to serve the new records. If a transfer fails or a record is missing, extra, or incorrect, the build exits with an error and does not create the release directory. Check the reported server and record, correct the zone or transfer problem, and rebuild. The check never writes DNS records.
+
+### Switch and verify the site
+
 Serve only the generated directory, with HTTPS, compression, and a static file server. Route extensionless exhibit URLs to their `index.html` files without changing their paths. Do not enable PHP for the museum. Deploy to a fresh directory and switch the web server to it after validation. Confirm the home page, categories, exhibit pages, search index, uploaded images, and missing-page responses after the switch. Keep the existing content and uploads outside the public web root.
+
+After switching sites, run the same check against the live directory.
+
+```sh
+cd /var/www/dns.museum/source
+python3 -I scripts/check_exhibit_dns.py ../site-static
+```
 
 ## Daily homepage refresh on escher
 
