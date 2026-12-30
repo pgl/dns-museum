@@ -296,6 +296,8 @@ a:hover { color: #164a67; }
 .preview-card-grid:not(.home-featured-grid) .preview-card { display: flex; align-items: center; gap: 1.1rem; padding: 1.35rem 0; height: 100%; }
 .preview-card-grid:not(.home-featured-grid) .preview-card-image { margin: 0; flex: 0 0 32%; aspect-ratio: 4/3; }
 .preview-card-grid:not(.home-featured-grid) .preview-card-title { font-size: 1.35rem; }
+.collection-page .preview-card-body { flex: 1; min-width: 0; align-self: flex-start; }
+.collection-page .preview-card-image { order: 1; }
 @media (max-width: 900px) {
   .preview-card-grid { grid-template-columns: 1fr; }
   .home-featured-grid, .category-card-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -305,8 +307,9 @@ a:hover { color: #164a67; }
   .museum-logo { width: 2.1rem; height: 2.1rem; }
   .home-featured-grid, .category-card-grid { grid-template-columns: 1fr; }
   .home-featured h2 { font-size: 1rem; }
-  .preview-card-grid:not(.home-featured-grid) .preview-card { flex-direction: column; align-items: stretch; gap: .8rem; }
-  .preview-card-grid:not(.home-featured-grid) .preview-card-image { flex: auto; aspect-ratio: 16/9; }
+  .preview-card-grid:not(.home-featured-grid) .preview-card { gap: .8rem; }
+  .category-gallery .preview-card-grid .preview-card { flex-direction: column; align-items: stretch; }
+  .category-gallery .preview-card-grid .preview-card-image { flex: auto; aspect-ratio: 16/9; }
 }
 .txt-lookup { margin-top: 1.75rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .txt-lookup summary { cursor: pointer; font-weight: 650; }

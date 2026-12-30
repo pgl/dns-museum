@@ -20,6 +20,8 @@ The generated directory contains HTML, the search index, sitemap, and required a
 
 The builder selects six published exhibits with previews for the current UTC date. It advances six places each day through a stable order. All visitors receive the same static HTML, including visitors who disable JavaScript. Rebuild the full site when exhibits or previews change.
 
+The homepage and collection count all published exhibits, including those without a preview. The search results also include site pages, so use only exhibit URLs when checking the total. Run `python3 -B -m unittest discover -s scripts` before deployment. Caddy asks browsers to revalidate pages, search indexes, and the sitemap on each request so they pick up the latest build.
+
 ## Preview locally
 
 With Caddy installed, run this from the repository root after building `dist`:
