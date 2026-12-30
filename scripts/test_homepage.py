@@ -12,6 +12,47 @@ import build
 
 
 class HomepageTests(unittest.TestCase):
+    def test_summary_counts_follow_published_exhibit_inventory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            content = root / "exhibits"
+            content.mkdir()
+            uploads = root / "uploads"
+            public = build.ROOT / "public"
+
+            def exhibit(slug, status="published", image=""):
+                (content / f"{slug}.md").write_text(
+                    f"---\ntitle: {slug}\nstatus: {status}\nimage: {image}\ncategory: Test\n---\nBody.\n",
+                    encoding="utf-8",
+                )
+
+            def assert_totals(output, slugs):
+                expected = len(slugs)
+                home = (output / "index.html").read_text(encoding="utf-8")
+                gallery = (output / "collection/index.html").read_text(encoding="utf-8")
+                links = re.findall(r'href="/exhibits/([^"?#]+)', gallery)
+                self.assertCountEqual(links, slugs)
+                self.assertIn(f"View all {expected} exhibits", home)
+                self.assertIn(f'class="gallery-count">{expected} exhibits</p>', gallery)
+
+            exhibit("preview", image="https://example.test/preview.png")
+            exhibit("plain")
+            exhibit("upcoming", status="draft")
+            output = root / "site"
+            build.build(content, output, uploads, public / "static", public)
+            assert_totals(output, ["preview", "plain"])
+
+            home_before = (output / "index.html").read_bytes()
+            exhibit("upcoming")
+            with self.assertRaisesRegex(ValueError, "Editorial content differs"):
+                build.refresh_home(content, output, uploads)
+            self.assertEqual((output / "index.html").read_bytes(), home_before)
+            assert_totals(output, ["preview", "plain"])
+
+            rebuilt = root / "rebuilt"
+            build.build(content, rebuilt, uploads, public / "static", public)
+            assert_totals(rebuilt, ["preview", "plain", "upcoming"])
+
     def test_daily_cycle(self):
         entries = [
             dict(slug=str(i), image=str(i), title=str(i), category="Test", summary="")
