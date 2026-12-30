@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="586" viewBox="0 0 640 586" role="img" aria-labelledby="title desc">
+  <title id="title">The Danish branch in the ARC 7 manual</title>
+  <desc id="desc">The first TXT lookup finds the Danish group. The second gives a pointer to a service. A third lookup returns several URLs including one for submitting jobs by GridFTP. This is a historical example.</desc>
+  <rect width="640" height="586" fill="#fcfcf8"/>
+  <path d="M0 0H640V69H0Z" fill="#e1ebee"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e">
+    <text x="28" y="44" font-size="27" font-weight="bold">Denmark in the ARC 7 manual</text>
+    <path d="M48 124V483" stroke="#8eb2ad" stroke-width="4"/>
+    <path d="M38 211L48 222 58 211M38 329L48 340 58 329M38 459L48 470 58 459" stroke="#07695d" stroke-width="4" fill="none"/>
+    <g fill="#07695d">
+      <circle cx="48" cy="122" r="25"/>
+      <circle cx="48" cy="242" r="25"/>
+      <circle cx="48" cy="360" r="25"/>
+    </g>
+    <g fill="white" text-anchor="middle" font-size="25" font-weight="bold">
+      <text x="48" y="131">1</text>
+      <text x="48" y="251">2</text>
+      <text x="48" y="369">3</text>
+    </g>
+    <g font-size="25" font-weight="bold">
+      <text x="93" y="130">TXT for the NorduGrid index</text>
+      <text x="93" y="250">TXT for the Danish group</text>
+      <text x="93" y="368">TXT for one service</text>
+    </g>
+    <g font-size="24" font-family="Menlo, Consolas, monospace">
+      <text x="93" y="173">_archery.nordugrid.org.</text>
+      <text x="93" y="293">_archery.<tspan fill="#07695d" font-weight="bold">dk</tspan>.archery.nordugrid.org.</text>
+      <text x="93" y="406" fill="#07695d" font-weight="bold">e06b294c0d.</text>
+      <text x="93" y="436">_archery.dk.archery.nordugrid.org.</text>
+    </g>
+    <rect x="22" y="481" width="596" height="86" rx="6" fill="#f2e7d8" stroke="#b89b78" stroke-width="2"/>
+    <text x="44" y="515" font-size="23" font-weight="bold">One of the answers · GridFTP jobs</text>
+    <text x="44" y="549" font-size="23" font-family="Menlo, Consolas, monospace">gsiftp://deckard.dcsc.ku.dk:2811/jobs</text>
+  </g>
+</svg>

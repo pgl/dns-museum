@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="494" viewBox="0 0 640 494" role="img" aria-labelledby="title desc">
+  <title id="title">How a Gaia-X registry checks for new shapes</title>
+  <desc id="desc">The registry compares the CID from the TXT record with its local CID. If they match it can use its files. Otherwise it asks IPFS for the directory. The CID shown here is abbreviated.</desc>
+  <rect width="640" height="494" fill="#fcfcf8"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e" text-anchor="middle">
+    <rect x="38" y="26" width="564" height="101" rx="6" fill="#e1ebee" stroke="#b7c9ce" stroke-width="2"/>
+    <text x="320" y="65" font-weight="bold" font-size="25">Look up the TXT record</text>
+    <text x="320" y="103" font-family="Menlo, Consolas, monospace" font-size="25">main._2604._shapes.gxdch.eu.</text>
+    <g fill="none" stroke="#476775" stroke-width="4" stroke-linejoin="round">
+      <path d="M320 127V174M308 162L320 174 332 162"/>
+      <path d="M320 276V321H164V367M152 355L164 367 176 355"/>
+      <path d="M320 321H476V367M464 355L476 367 488 355"/>
+    </g>
+    <text x="320" y="212" font-size="26" fill="#07695d" font-family="Menlo, Consolas, monospace">ipfs://QmZvyRPP…pise4n97</text>
+    <text x="320" y="258" font-size="26" font-weight="bold">Does the local CID match?</text>
+    <g font-size="23" font-weight="bold">
+      <text x="164" y="308">Yes</text>
+      <text x="476" y="308">No</text>
+    </g>
+    <rect x="22" y="381" width="284" height="92" rx="6" fill="#e1f1eb" stroke="#8eb2ad" stroke-width="2"/>
+    <rect x="334" y="381" width="284" height="92" rx="6" fill="#f2e7d8" stroke="#b89b78" stroke-width="2"/>
+    <g font-size="25">
+      <text x="164" y="419">Use the local</text>
+      <text x="164" y="451">copy of the shapes</text>
+      <text x="476" y="419">Ask IPFS for the</text>
+      <text x="476" y="451">shapes directory</text>
+    </g>
+  </g>
+</svg>

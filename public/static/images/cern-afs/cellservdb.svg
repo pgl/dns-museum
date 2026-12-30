@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="552" viewBox="0 0 640 552" role="img" aria-labelledby="title desc">
+  <title id="title">Two CERN entries in CellServDB</title>
+  <desc id="desc">The list dated 14 May 2018 records three IP addresses. In January 2023 CERN recommended just the cell heading so that clients could use DNS. The cell descriptions are omitted.</desc>
+  <rect width="640" height="552" fill="#fcfcf8"/>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1c343e">
+    <g stroke="#b7c9ce" stroke-width="2">
+      <path d="M27 29H578L613 64V276H27Z" fill="#f1f5f6"/>
+      <path d="M578 29V64H613" fill="#d3e2e6"/>
+      <path d="M27 307H578L613 342V442H27Z" fill="#e1f1eb"/>
+      <path d="M578 307V342H613" fill="#bbdad0"/>
+    </g>
+    <g font-size="25" font-weight="bold">
+      <text x="50" y="71">Debian copy</text>
+      <text x="50" y="349">CERN's recommendation</text>
+    </g>
+    <g font-size="22" text-anchor="end" fill="#455f69">
+      <text x="554" y="70">14 May 2018</text>
+      <text x="554" y="348">26 January 2023</text>
+    </g>
+    <path d="M50 89H588M50 367H588" fill="none" stroke="#b7c9ce" stroke-width="2"/>
+    <g font-family="Menlo, Consolas, monospace" font-size="25">
+      <g font-weight="bold" fill="#075f56">
+        <text x="50" y="128">&gt;cern.ch</text>
+        <text x="50" y="412">&gt;cern.ch</text>
+      </g>
+      <text x="50" y="169">137.138.128.148<tspan x="325">#afsdb1.cern.ch</tspan></text>
+      <text x="50" y="208">137.138.246.50<tspan x="325">#afsdb3.cern.ch</tspan></text>
+      <text x="50" y="247">137.138.246.51<tspan x="325">#afsdb2.cern.ch</tspan></text>
+    </g>
+    <path d="M65 442V500H105m-12-12 12 12-12 12" fill="none" stroke="#075f56" stroke-width="4" stroke-linejoin="round"/>
+    <text x="129" y="489" font-size="21" font-weight="bold" fill="#075f56">SRV lookup</text>
+    <text x="129" y="524" font-size="25" font-family="Menlo, Consolas, monospace">_afs3-vlserver._udp.cern.ch.</text>
+  </g>
+</svg>
