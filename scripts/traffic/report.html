@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Traffic statistics | The DNS Museum</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123d3b;--green:#16776e;--muted:#526c69;--line:#dbe4df;--paper:#f5f6f1;--gold:#e49b31}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div,footer{width:min(1120px,92%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.row,header>div,.brand,.tabs{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header>div{min-height:74px}
+.brand{font-size:19px;font-weight:650;letter-spacing:-.6px;gap:11px}
+a{color:inherit;text-underline-offset:3px}
+.brand,.ranking a{text-decoration:none}
+a:hover{text-decoration:underline}
+.muted,small,footer,p{color:var(--muted)}
+small,footer,.muted{font-size:13px}
+p,h1,h2,h3{margin:0}
+h1,h2,.value{font-family:Georgia,"Times New Roman",serif;font-weight:normal;line-height:1.08;letter-spacing:-.035em}
+h1{font-size:clamp(36px,5vw,54px)}
+h2{font-size:27px}
+h3,.kicker{font:650 11px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:1.35px;color:var(--muted)}
+.kicker{color:var(--green);margin-bottom:6px}
+.intro{margin:36px 0 16px}
+.tabs{gap:3px;padding:4px;background:#e6ebe5;border-radius:10px}
+button,input,select{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+input,select,.find{padding:8px 12px;border:1px solid #cbd9d2;border-radius:7px;background:white;font-size:14px}
+.find{margin-left:auto}
+kbd{font:12px sans-serif;margin-left:10px;color:var(--muted)}
+.tabs a{padding:8px 17px;font-size:14px;font-weight:600;text-decoration:none;border-radius:7px;white-space:nowrap}
+.tabs a[aria-current],.tabs a:hover{color:white;background:var(--ink)}
+:focus-visible{outline:3px solid #c97a0c;outline-offset:3px}
+.period{margin-bottom:26px}
+.date{font-size:15px;margin-bottom:20px}
+.warn{padding:12px;background:#fff0cc;color:#784704;margin-bottom:16px}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.totals{display:grid;grid-template-columns:repeat(4,1fr);padding:24px 0}
+.stat{padding:0 26px}
+.stat+.stat{border-left:1px solid var(--line)}
+.value{font-size:clamp(32px,4vw,47px);display:block;margin:7px 0}
+.value span{font-size:20px}
+.chart,.section{padding:24px 26px}
+.chart{border-top:1px solid var(--line)}
+.chart p,.section p{font-size:14px;margin-top:6px}
+.charttop{min-height:60px}
+.plot{display:flex;position:relative;margin:28px 0 28px 40px;height:186px;border-bottom:1px solid #acc1b7}
+.grid{position:absolute;width:100%;border-top:1px dashed var(--line);z-index:0}
+.grid span{position:absolute;right:calc(100% + 10px);transform:translateY(-55%);font-size:11px;color:var(--muted)}
+.bar{position:relative;display:flex;align-items:flex-end;justify-content:center;flex:1;background:none;border:0;padding:0}
+.bar i{display:block;width:min(68%,64px);background:var(--green);border-radius:4px 4px 0 0}
+.bar.peak i{background:var(--gold)}
+.bar:hover i,.bar:focus i{background:var(--ink)}
+.bar span{font-size:12px;white-space:nowrap;color:var(--muted);position:absolute;top:calc(100% + 7px)}
+.bar.gap{background:repeating-linear-gradient(45deg,transparent 0 5px,#e6ebe5 5px 7px)}
+.lower{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:start;margin-top:18px}
+.stack{display:grid;gap:18px}
+.ranking,.breakdown{padding:0;margin:16px 0 0;list-style:none}
+.ranking li,.breakdown li{padding:11px 0;display:grid;align-items:baseline;gap:4px 12px;grid-template-columns:minmax(0,1fr) auto}
+.ranking li+li,.breakdown li+li{border-top:1px solid #ebefec}
+.ranking li{grid-template-columns:24px minmax(0,1fr) auto}
+.ranking li:before{content:attr(data-rank);color:var(--muted);font-size:12px}
+.ranking a{font-weight:550;overflow-wrap:anywhere}
+.track{grid-column:2;display:block;height:4px;background:#eef3f1;border-radius:2px;overflow:hidden}
+.track i{display:block;background:#48a59a;height:100%}
+.breakdown li{padding:8px 0;font-size:14px}
+.breakdown small{display:inline-block;text-align:right;width:48px}
+.toggle{background:none;border:none;padding:10px 0 0;font-size:14px;color:var(--green);font-weight:650}
+details{margin-top:20px;font-size:14px}
+summary{font-weight:600}
+details p{margin:10px 0;max-width:90ch}
+footer{padding:18px 0 30px;border-top:1px solid var(--line);margin-top:22px}
+dialog{color:inherit;border:0;padding:20px;border-radius:16px;width:min(94%,520px)}
+dialog::backdrop{background:#102e2d77}
+dialog input{width:100%;margin:12px 0}
+#matches{max-height:45vh;overflow:auto}
+#matches a{display:block;text-decoration:none;padding:9px;border-radius:6px}
+#matches a[aria-selected=true]{background:var(--ink);color:#fff}
+[hidden]{display:none!important}
+@media(max-width:800px){
+ .lower{grid-template-columns:1fr}.stat,.chart,.section{padding-inline:17px}
+ .totals{grid-template-columns:1fr 1fr;row-gap:22px}.stat:nth-child(3){border:0}
+ .intro{align-items:flex-start;flex-direction:column;margin:26px 0 12px}.stamp{display:none}
+}
+@media(max-width:560px){
+ header>div{min-height:60px}.brand{font-size:17px}.brand svg{width:26px}
+ .tabs{width:100%}.tabs a{flex:1;text-align:center;padding:8px}
+ .charttop{align-items:start;flex-direction:column-reverse;gap:10px}.stat{padding-inline:12px}
+ .chart,.section{padding:18px 14px}.plot{height:150px;margin-left:32px;margin-right:8px}
+ .bar span,.grid span{font-size:10px}.bar i{border-radius:2px 2px 0 0}h3{font-size:10px;letter-spacing:.8px}
+ .stat small{font-size:12px}.date{font-size:14px}kbd{display:none}
+}
+@media print{body{background:white}.tabs,.find,select,.toggle{display:none}.panel{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div>
+<a class="brand" href="https://dns.museum/"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 16 16" fill="currentColor"><path d="M0 5 8 0l8 5v1H0zM2 7h3v6H2zM7 7h2v6H7zM11 7h3v6h-3zM0 14h16v2H0z"/><circle cx="8" cy="3.5" r="1.5" fill="#ffc36d"/></svg>The DNS Museum</a>
+<span class="muted stamp">Updated {{.Stamp}}</span>
+<button class="find" hidden aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">Search <kbd>⌘ K</kbd></button>
+</div></header>
+<main id="traffic">
+<div class="row intro">
+<div><div class="kicker">Private report</div><h1>Museum traffic</h1></div>
+<nav class="tabs" aria-label="Reporting period">{{range .Periods}}<a href="#period-{{.ID}}">{{.Label}}</a>{{end}}</nav>
+</div>
+{{if .Stale}}<p class="warn">The last request was at {{.Last.Format "2 Jan 2006, 15:04 UTC"}}. Check Caddy logging if this is unexpected.</p>{{end}}
+{{if .Bad}}<p class="warn">Partial results. Skipped {{num .Bad}} invalid records across the available logs. Check the Caddy log format.</p>{{end}}
+{{range .Periods}}
+<section class="period" id="period-{{.ID}}" aria-label="{{.Label}}">
+<p class="date">{{.Dates}}{{if eq .ID "0"}} · Partial day{{end}}</p>
+{{if .Gaps}}<p class="warn">No records for {{range $i,$v:=.Gaps}}{{if $i}}, {{end}}{{$v}}{{end}}. Check Caddy logging if this is unexpected.</p>{{end}}
+<div class="panel">
+<div class="totals">
+<div class="stat"><h3>Browser views</h3><b class="value">{{num .Views}}</b><small>{{if or $.Bad .Gaps (eq .ID "0")}}Recorded so far{{else}}{{avg .Views (len .Buckets)}} per day{{end}}</small></div>
+<div class="stat"><h3>Exhibit views</h3><b class="value">{{num .Exhibits}}</b><small>{{pct .Exhibits .Views}}% of browser views</small></div>
+<div class="stat"><h3>All requests</h3><b class="value">{{num .Requests}}</b><small>Includes bots and files</small></div>
+<div class="stat"><h3>Data sent</h3><b class="value">{{mb .Bytes}} <span>MB</span></b><small>All response bodies</small></div>
+</div>
+<div class="chart">
+<div class="row charttop"><div><h2>{{if eq .ID "0"}}Hourly{{else}}Daily{{end}} traffic</h2><p class="readout">Browser views count page loads. One person can load many pages.</p></div>
+<select hidden aria-label="Chart metric"><option value="views">Browser views</option><option value="exhibits">Exhibit views</option><option value="requests">All requests</option></select></div>
+<div class="plot" hidden>{{range .Buckets}}<button type="button" class="bar" data-views="{{.Views}}" data-exhibits="{{.Exhibits}}" data-requests="{{.Requests}}" data-detail="{{.Detail}}"><i></i><span>{{.Label}}</span></button>{{end}}</div>
+<noscript>{{range .Buckets}}<p>{{.Detail}} · {{if .Requests}}{{num .Views}} browser views · {{num .Exhibits}} exhibit views · {{num .Requests}} requests{{else}}No records{{end}}</p>{{end}}</noscript>
+</div></div>
+<p class="muted" style="margin:12px 4px 0">Browser views count page loads with browser navigation headers. Some automated traffic can pass this filter. <a href="#method" onclick="document.getElementById('method').open=true">How we count views</a></p>
+<div class="lower">
+<div class="panel section" id="exhibits-{{.ID}}">
+<h2>Most viewed exhibits</h2>
+<p>Browser views of {{len .Pages}} current exhibits</p>
+<ol class="ranking">{{range .Pages}}<li><a href="{{.URL}}">{{.Title}}</a><strong>{{num .N}}</strong><span class="track"><i></i></span></li>{{else}}<li>No exhibit views recorded.</li>{{end}}</ol>
+<button class="toggle" hidden aria-expanded="false">Show all exhibits</button>
+</div>
+<div class="stack">
+<div class="panel section" id="sources-{{.ID}}"><h2>Referrers</h2><p>Where each browser view came from</p>
+<ul class="breakdown">{{$total:=.Views}}{{range .Sources}}<li>{{.Title}}<strong>{{num .N}} <small>{{pct .N $total}}%</small></strong></li>{{else}}<li>No browser views recorded.</li>{{end}}</ul></div>
+<div class="panel section" id="requests-{{.ID}}"><h2>Server activity</h2>
+<ul class="breakdown">
+<li>Successful HTML requests <strong>{{num .HTML}}</strong></li>
+<li>Of these, likely automated <strong>{{num .Automated}}</strong></li>
+<li>Page or file missing (404) <strong>{{num .Missing}}</strong></li>
+<li>404s with a museum referrer <strong>{{num .InternalMissing}}</strong></li>
+<li>Server errors (5xx) <strong>{{num .Errors}}</strong></li>
+</ul>
+</div>
+</div></div></section>
+{{end}}
+<details id="method"><summary>How the museum counts traffic</summary>
+<p>Each browser view is a GET request for HTML with status 200, an HTML Accept header, and the browser navigation headers Sec-Fetch-Mode (navigate) and Sec-Fetch-Dest (document). The count excludes known automation signatures, empty user agents, and flagged prefetches. Some bots imitate browsers, and some browsers omit these headers. Cached pages can also go uncounted. Views cannot tell us how many people visited.</p>
+<p>Exhibit views are browser views under /exhibits/. Rankings include only titles in the current collection. A missing referrer can mean a direct visit, an app, or a browser that withheld the source.</p>
+<p>All requests include files, redirects, failures, and automated requests on dns.museum and www.dns.museum. Successful HTML requests include all HTML GET responses with status 200. Likely automation uses user agent patterns. Some HTML requests fit neither group. Data sent uses decimal megabytes.</p>
+<p>The 7-day and 30-day periods end at midnight UTC. Today includes the current hour. The report flags empty intervals and unreadable records. Partial gaps within an interval may go undetected.</p>
+</details>
+</main>
+<footer>DNS Museum · Private copy generated {{.Stamp}} · Last request {{.Last.Format "2 Jan 2006, 15:04 UTC"}}</footer>
+<dialog aria-labelledby="search-title"><div class="row"><h2 id="search-title">Search the report</h2><button class="find" aria-label="Close">Close</button></div>
+<input type="search" aria-label="Search sections and exhibits" placeholder="Find statistics, sections, or exhibits" role="combobox" aria-controls="matches" aria-expanded="true" autocomplete="off">
+<div id="matches" role="listbox"></div><small>Tab or arrows to move · Enter to open · Esc to close</small></dialog>
+<script>
+const all = (root, selector) => [...root.querySelectorAll(selector)];
+const periods = all(document,'.period'), links = all(document,'.tabs a');
+const fmt = n => n.toLocaleString('en-US');
+function plot(period) {
+  const box = period.querySelector('.plot'), metric = period.querySelector('select');
+  const bars = all(box,'.bar'), readout = period.querySelector('.readout');
+  box.hidden = metric.hidden = false;
+  const values = bars.map(b => Number(b.dataset[metric.value]));
+  const peak = Math.max(...values), step = Math.max(1,Math.ceil(peak / 4));
+  const unit = metric.selectedOptions[0].textContent.toLowerCase();
+  const summary = peak ? 'Peak of ' + fmt(peak) + ' ' + unit + (period.id==='period-0'?' at ':' on ') + bars[values.indexOf(peak)].dataset.detail : 'No ' + unit + ' recorded';
+  readout.textContent = summary;
+  all(box,'.grid').forEach(el => el.remove());
+  for(let i=0;i<=4;i++) {
+    const grid=document.createElement('div');
+    grid.className='grid'; grid.style.bottom=i*25+'%';
+    grid.appendChild(document.createElement('span')).textContent=fmt(i*step);
+    box.prepend(grid);
+  }
+  const stride = Math.max(1,Math.ceil(bars.length / Math.max(2,Math.floor(box.clientWidth / 64))));
+  bars.forEach((b,i) => {
+    const missing = b.dataset.requests === '0';
+    const text = b.dataset.detail + ' · ' + (missing ? 'No records' : fmt(values[i])+' '+unit);
+    b.classList.toggle('gap',missing);
+    b.classList.toggle('peak',peak>0 && values[i]===peak);
+    b.querySelector('i').style.height = values[i] ? 'max(2px,' + values[i]*25/step + '%)' : '0';
+    b.querySelector('span').hidden = i%stride !== 0;
+    b.setAttribute('aria-label',text);
+    b.onfocus = b.onmouseenter = b.onclick = () => readout.textContent=text;
+    b.onblur = b.onmouseleave = () => readout.textContent=summary;
+  });
+  metric.onchange = () => plot(period);
+}
+let current;
+function show(i) {
+  periods.forEach((p,j) => {
+    p.hidden = i!==j;
+    if(i===j) links[j].setAttribute('aria-current','true');
+    else links[j].removeAttribute('aria-current');
+  });
+  current=periods[i]; plot(current);
+}
+links.forEach((a,i) => a.onclick = e => { e.preventDefault(); show(i); });
+periods.forEach(p => {
+  const rows=all(p,'.ranking a').map(a=>a.parentElement), button=p.querySelector('.toggle');
+  const count = row => Number(row.querySelector('strong').textContent.replaceAll(',',''));
+  rows.forEach((row,i) => {
+    row.dataset.rank=i+1;
+    row.querySelector('i').style.width=count(row)*100/count(rows[0])+'%';
+    row.hidden=i>=10;
+  });
+  button.hidden=rows.length<=10;
+  button.onclick=() => {
+    const expand=button.getAttribute('aria-expanded')==='false';
+    rows.slice(10).forEach(row => row.hidden=!expand);
+    button.setAttribute('aria-expanded',String(expand));
+    button.textContent=expand?'Show top 10':'Show all exhibits';
+    if(!expand) button.scrollIntoView({block:'nearest'});
+  };
+});
+show(0);
+window.addEventListener('resize',()=>plot(current));
+const dialog=document.querySelector('dialog'), search=dialog.querySelector('input'), list=dialog.querySelector('#matches');
+const openSearch=document.querySelector('header .find');
+let selected=0;
+function select(i) {
+  if(!list.children.length) return;
+  selected=(i+list.children.length)%list.children.length;
+  [...list.children].forEach((el,j)=>el.setAttribute('aria-selected',String(j===selected)));
+  search.setAttribute('aria-activedescendant',list.children[selected].id);
+  list.children[selected].scrollIntoView({block:'nearest'});
+}
+function results() {
+  const q=search.value.trim().toLowerCase();
+  const entries=[['Museum traffic statistics and page views','#traffic'],['Most viewed exhibits','#'+current.querySelector('.section').id],
+    ['Referrers','#'+current.querySelector('.stack .section').id],['Server activity','#'+current.querySelector('.stack .section:last-child').id],
+    ['How the museum counts traffic','#method'],...all(current,'.ranking a').map(a=>[a.textContent,a.href])];
+  list.replaceChildren(); search.removeAttribute('aria-activedescendant');
+  entries.filter(([t])=>t.toLowerCase().includes(q)).sort(([a],[b])=>a.toLowerCase().indexOf(q)-b.toLowerCase().indexOf(q)).forEach(([title,url],i)=>{
+    const a=document.createElement('a');
+    a.id='match-'+i; a.href=url; a.textContent=title; a.tabIndex=-1; a.setAttribute('role','option');
+    a.onclick=()=>{dialog.close();if(url==='#method') document.querySelector(url).open=true;};
+    list.append(a);
+  });
+  if(!list.children.length) list.textContent='No matches';
+  select(0);
+}
+openSearch.hidden=false;
+openSearch.onclick=()=>{dialog.showModal();search.focus();results();};
+dialog.querySelector('button').onclick=()=>dialog.close();
+search.oninput=results;
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k') { e.preventDefault(); if(!dialog.open) openSearch.click(); return; }
+  if(!dialog.open) return;
+  if(['Tab','ArrowDown','ArrowUp'].includes(e.key)) {e.preventDefault(); select(selected+(e.shiftKey||e.key==='ArrowUp'?-1:1));}
+  if(e.key==='Enter' && e.target===search) {e.preventDefault();list.children[selected]?.click();}
+});
+</script>
+</body>
+</html>

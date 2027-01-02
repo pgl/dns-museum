@@ -118,3 +118,25 @@ zone serial in a text zone supplied on standard input. It expects fully qualifie
 `--serial` greater than the serials served by both authoritative nameservers.
 Validate the result with `named-checkzone` before installation, reload BIND,
 and check both servers and a validating resolver. Preserve existing records.
+
+## Private traffic report
+
+On the owner's Mac, double-click `scripts/refresh-traffic.command` to refresh
+and open the report. The shortcut uses the existing SSH connection to escher.
+Use `scripts/refresh-traffic.command --save-only` to skip opening the browser.
+The local copy is `private-reports/dns-museum-traffic.html`. It works offline
+and stays unchanged until the next successful refresh. Use Cmd+K in the report
+to find sections and exhibits.
+
+The command runs the Go program under `source/scripts/traffic` on escher.
+It needs Go 1.22 or later, the live museum search index, and read access to
+the active and rotated museum Caddy logs. It uses only the standard library.
+Only aggregate HTML comes back over SSH. Keep the report out of the web root,
+public search, sitemap, and Git. There is no public statistics route.
+
+For a report-only change, test the program with `cd scripts/traffic && go test ./...`,
+fast-forward the source checkout to the reviewed merge, and verify a refresh.
+The report reads the existing site. No public rebuild or Caddy reload is needed.
+Check the timestamp, reporting dates, empty intervals, and any warnings before
+using the totals. If refresh fails, check access to the named log or index and
+retry after log rotation finishes.
